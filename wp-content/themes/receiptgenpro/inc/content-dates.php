@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function rf_content_dates() {
 	return array(
-		''                           => '2026-12-25', // 1.4.6: how-to steps
+		''                           => '2026-12-25', // 1.6.1: Nonprofits text
 		'receipt-templates'          => '2026-12-25', // 1.5.0: link to the methodology page
 		'receipt-requirements'       => '2026-12-25', // 1.4.8: HRA PAN rule
 		'verify-receipt'             => '2026-10-20', // 1.3.1: what a code proves

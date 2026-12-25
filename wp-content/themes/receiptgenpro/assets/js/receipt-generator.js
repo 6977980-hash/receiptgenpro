@@ -3464,6 +3464,18 @@
 		// iOS Safari draws nothing on a canvas over ~16.7 million pixels.
 		var CANVAS_MAX_PIXELS = 16000000;
 
+		// html2canvas draws text up to 6 px lower than the browser lays it
+		// out, so a page cut at the bottom of a text block ran through its
+		// last line. Cut this many px lower instead; the next block's text
+		// starts at least 16 px below (6 px between lines of the totals).
+		// Table rows have padding enough and stay as they are.
+		function inkBelow( el ) {
+			if ( el.matches( '.rf-receipt-meta, .rf-receipt-words, .rf-receipt-statement, .rf-receipt-notes, .rf-receipt-signature' ) ) {
+				return 8;
+			}
+			return el.matches( '.rf-receipt-totals > div' ) ? 3 : 0;
+		}
+
 		// Renders a copy of the preview at a fixed desktop width, off screen, so a
 		// receipt made on a 375 px phone is as sharp as one made on a laptop.
 		// canvas.rfBreaks lists the y positions (canvas px) between rows, where
@@ -3481,7 +3493,7 @@
 			var top    = clone.getBoundingClientRect().top;
 			var breaks = [];
 			clone.querySelectorAll( '.rf-receipt-head, .rf-receipt-meta, tr, .rf-receipt-totals > div, .rf-receipt-words, .rf-receipt-statement, .rf-receipt-notes, .rf-receipt-signature, .rf-receipt-qr, .rf-copy-cut, .rf-receipt-inner' ).forEach( function ( el ) {
-				breaks.push( Math.round( ( el.getBoundingClientRect().bottom - top ) * scale ) );
+				breaks.push( Math.round( ( el.getBoundingClientRect().bottom - top + inkBelow( el ) ) * scale ) );
 			} );
 			return window.html2canvas( clone, {
 				scale: scale,

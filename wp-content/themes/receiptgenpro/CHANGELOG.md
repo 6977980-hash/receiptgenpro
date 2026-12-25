@@ -1,5 +1,9 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.6.1 — 26 Dec 2026 (final check after the audit of 25 Dec)
+- Homepage, Nonprofits: no longer reads as if a $250+ donation acknowledgment needs an EIN. It lists what the IRS asks for and says the EIN is optional, like the requirements checker.
+- PDF: a page break no longer runs through the last line of a text block ("Amount received in words", "Authorized Signature", notes, statement).
+
 ## 1.6.0 — 26 Dec 2026 (verified audit of 25 Dec, last batch: receipt register)
 
 - **A list of your receipts, with CSV**: under the download buttons, "Keep a list of the receipts I download on this device" (off by default). While it is ticked, each download adds its number, date, document, business and customer name, currency, subtotal, discount, tax, tip, total, amount paid, balance due and payment method. "Download list (CSV)" makes a file for Excel or Google Sheets in the browser.
