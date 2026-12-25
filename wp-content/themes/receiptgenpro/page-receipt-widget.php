@@ -4,7 +4,8 @@
  *
  * /receipt-generator-widget/ (v1.2.0). Embed code for other websites; the
  * iframe loads /embed/<template>/ (inc/feature-pages.php). The credit link
- * in the code sits outside the iframe so it counts as a normal link.
+ * under it has the brand name as its text and rel="nofollow": Google lists
+ * keyword-rich links in distributed widgets as link spam (1.4.6).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -49,10 +50,7 @@ $rf_default   = 'rent-receipt';
 					<div class="rf-field">
 						<label for="rf-widget-code">Embed code</label>
 						<?php
-						$rf_page_url = home_url( '/' . $rf_default . '/' );
-						$rf_code     = '<iframe src="' . esc_url( home_url( '/embed/' . $rf_default . '/' ) ) . '" title="' . esc_attr( $rf_templates[ $rf_default ] ) . '" width="100%" height="1600" style="border:0;width:100%;max-width:1180px" loading="lazy"></iframe>' . "\n"
-							. '<p style="font-size:13px">Free <a href="' . esc_url( $rf_page_url ) . '">' . esc_html( strtolower( $rf_templates[ $rf_default ] ) ) . '</a> by ' . esc_html( RF_BRAND_NAME ) . '</p>' . "\n"
-							. rf_widget_height_script( home_url( '/' ) );
+						$rf_code = rf_widget_code( $rf_default );
 						?>
 						<textarea id="rf-widget-code" readonly><?php echo esc_textarea( $rf_code ); ?></textarea>
 					</div>
@@ -77,7 +75,7 @@ $rf_default   = 'rent-receipt';
 			<h2>Who Is the Widget For?</h2>
 			<p>Property managers can let tenants print their own rent receipts, accountants and bookkeepers can offer clients a receipt maker on their resources page, and trade associations, coworking spaces and community groups can give members a free tool. Every template on <?php echo esc_html( RF_BRAND_NAME ); ?> can be embedded, from <a href="<?php echo esc_url( home_url( '/rent-receipt/' ) ); ?>">rent receipts</a> to <a href="<?php echo esc_url( home_url( '/missing-receipt-form/' ) ); ?>">missing receipt forms</a>.</p>
 			<h2>Rules for Using the Widget</h2>
-			<p>Keep the credit line under the widget. Don't use it to create receipts for a business you don't own or for payments that didn't happen; our <a href="<?php echo esc_url( home_url( '/terms-and-conditions/' ) ); ?>">Terms</a> apply to the widget as they do to the site.</p>
+			<p>Please keep the credit line under the widget. Its link is marked <code>rel="nofollow"</code>, so it is a credit and not a vote for search engines; leave that in place, or remove the link and keep our name as plain text. Don't use it to create receipts for a business you don't own or for payments that didn't happen; our <a href="<?php echo esc_url( home_url( '/terms-and-conditions/' ) ); ?>">Terms</a> apply to the widget as they do to the site.</p>
 		</section>
 
 		<section class="rf-section rf-faq-section rf-narrow">

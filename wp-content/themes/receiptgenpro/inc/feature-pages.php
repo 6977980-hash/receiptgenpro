@@ -480,6 +480,19 @@ function rf_widget_height_script( $site ) {
 		. 'document.querySelectorAll("iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=e.data.rgpHeight+"px"})})</script>';
 }
 
+/**
+ * The embed code for one template, the same code buildCode() in
+ * assets/js/widget-builder.js builds (1.4.6): iframe, credit link (brand
+ * name, rel="nofollow") and the auto-height listener.
+ */
+function rf_widget_code( $slug ) {
+	$label = rf_embed_templates()[ $slug ];
+	$page  = 'receipt' === $slug ? home_url( '/' ) : home_url( '/' . $slug . '/' );
+	return '<iframe src="' . esc_url( home_url( '/embed/' . $slug . '/' ) ) . '" title="' . esc_attr( $label ) . '" width="100%" height="1600" style="border:0;width:100%;max-width:1180px" loading="lazy"></iframe>' . "\n"
+		. '<p style="font-size:13px">Receipt tool by <a href="' . esc_url( $page ) . '" rel="nofollow">' . esc_html( RF_BRAND_NAME ) . '</a></p>' . "\n"
+		. rf_widget_height_script( home_url( '/' ) );
+}
+
 /** True when the request path is /embed/…, the only place rf_embed counts. */
 function rf_is_embed_path() {
 	$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
