@@ -156,7 +156,7 @@ get_header();
 				<div class="rf-usecase"><h3>Landlords</h3><p>Issue a rent receipt every month, with the rent period, property and balance due — some jurisdictions require one for cash rent, and tenants often need it as proof of payment.</p></div>
 				<div class="rf-usecase"><h3>Small Retailers &amp; Shops</h3><p>Print or send a proper itemized receipt even without a point-of-sale system.</p></div>
 				<div class="rf-usecase"><h3>Service Providers</h3><p>Mechanics, cleaners, salons and contractors can issue a receipt on the spot from a phone.</p></div>
-				<div class="rf-usecase"><h3>Nonprofits</h3><p>Give donors a written acknowledgment with your EIN and the goods-or-services statement they need for gifts of $250 or more.</p></div>
+				<div class="rf-usecase"><h3>Nonprofits</h3><p>Give donors a written acknowledgment for gifts of $250 or more: your organization's name, the cash amount or a description of the gift, and whether you gave anything in return, with its estimated value. Adding your EIN is optional.</p></div>
 				<div class="rf-usecase"><h3>Online Sellers</h3><p>Etsy, eBay and marketplace sellers who need a receipt their platform doesn't generate for them.</p></div>
 			</div>
 		</div>
