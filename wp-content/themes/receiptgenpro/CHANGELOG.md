@@ -1,5 +1,11 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.6.2 — 26 Dec 2026 (three small receipt fixes)
+- HRA, "Receipts for several months": after a single receipt was downloaded, the monthly PDF starts at the next number instead of using that receipt's number again.
+- PDF: a business address of several lines is copied and searched as separate lines ("12 Mall Road", "Leeds"), no longer "12 Mall RoadLeeds". The visible receipt is unchanged.
+- `/receipt-templates/`: a card for the refund receipt.
+- Tests: `tests/v162-small-fixes.test.js`.
+
 ## 1.6.1 — 26 Dec 2026 (final check after the audit of 25 Dec)
 - Homepage, Nonprofits: no longer reads as if a $250+ donation acknowledgment needs an EIN. It lists what the IRS asks for and says the EIN is optional, like the requirements checker.
 - PDF: a page break no longer runs through the last line of a text block ("Amount received in words", "Authorized Signature", notes, statement).

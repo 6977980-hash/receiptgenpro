@@ -114,6 +114,10 @@
  * receipts I download on this device" (opt-in; localStorage
  * rgp-receipt-register), with a CSV download, removal of one receipt or
  * the whole list, and nothing of it in an embed.
+ *
+ * v1.6.2: "Receipts for several months" starts after a single receipt
+ * already downloaded, and the PDF's hidden text keeps the lines of the
+ * business address apart.
  */
 ( function () {
 	'use strict';
@@ -1087,7 +1091,13 @@
 			Array.prototype.forEach.call( inner.querySelectorAll( sel ), fn );
 		};
 		each( '.rf-receipt-head h3, .rf-receipt-seller, .rf-receipt-label, .rf-receipt-meta > div', function ( el ) {
-			add( [ el.textContent ] );
+			// A <br> (business address) starts a new line; textContent would
+			// join the two: "12 Mall RoadLeeds".
+			Array.prototype.map.call( el.childNodes, function ( n ) {
+				return n.nodeName === 'BR' ? '\n' : n.textContent.replace( /\n/g, ' ' );
+			} ).join( '' ).split( '\n' ).forEach( function ( line ) {
+				add( [ line ] );
+			} );
 		} );
 		each( '.rf-receipt-table tr', function ( tr ) {
 			add( texts( tr, 'th, td' ) );
@@ -2384,11 +2394,11 @@
 
 		// Moves the field past `last` when another tab has used its number,
 		// and says so. A typed number is kept, and so is the number of a
-		// receipt already downloaded here, unless `batch`: monthly receipts
-		// are new ones. Returns true when it moved; the caller redraws.
-		function skipUsedNumber( last, batch ) {
+		// receipt already downloaded here. Returns true when it moved; the
+		// caller redraws.
+		function skipUsedNumber( last ) {
 			var num = numberInput ? numberInput.value.trim() : '';
-			if ( exporting || typedNumber || ! isUsedNumber( num, last ) || ( num === usedNumber && ( ! batch || num === last ) ) ) {
+			if ( exporting || typedNumber || ! isUsedNumber( num, last ) || num === usedNumber ) {
 				return false;
 			}
 			numberInput.value = nextReceiptNumber( last );
@@ -2480,6 +2490,14 @@
 			usedPrint  = receiptPrint();
 		}
 
+		// The number after the last download here, or after the last one of
+		// another tab that has used that number already.
+		function numberAfterUsed() {
+			var next = nextReceiptNumber( usedNumber );
+			var last = storedNumber();
+			return isUsedNumber( next, last ) ? nextReceiptNumber( last ) : next;
+		}
+
 		// On the first change after a download, the field moves to the next
 		// number, once; a number the visitor typed themselves is kept.
 		function advanceNumber() {
@@ -2487,10 +2505,7 @@
 				return;
 			}
 			if ( numberInput.value.trim() === usedNumber ) {
-				var next = nextReceiptNumber( usedNumber );
-				var last = storedNumber();
-				// Another tab may have used the next one already.
-				numberInput.value = isUsedNumber( next, last ) ? nextReceiptNumber( last ) : next;
+				numberInput.value = numberAfterUsed();
 				typedNumber = false;
 				showNumberNote( '' );
 			}
@@ -3978,8 +3993,11 @@
 				} );
 			};
 			libs.then( function () {
-				skipUsedNumber( storedNumber(), true );
-				numbers = receiptNumbers( numberInput ? numberInput.value : '', months.length );
+				skipUsedNumber( storedNumber() );
+				var start = ( numberInput ? numberInput.value.trim() : '' ) || '1001';
+				// Monthly receipts are new ones: they start after a single
+				// receipt already downloaded with the number in the field.
+				numbers = receiptNumbers( start === usedNumber ? numberAfterUsed() : start, months.length );
 				giveBack = claimNumber( numbers[ numbers.length - 1 ] );
 				exporting++;
 				return Promise.resolve( page( 0 ) ).then( function () {
