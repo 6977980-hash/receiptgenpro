@@ -315,7 +315,7 @@ function rf_legal_pages_schema( $graph ) {
 		'name'         => rf_schema_text( get_the_title() ),
 		'url'          => get_permalink(),
 		'isPartOf'     => array( '@id' => home_url( '/#website' ) ),
-		'dateModified' => get_the_modified_date( 'c' ),
+		'dateModified' => rf_modified_date( 'c' ),
 		'reviewedBy'   => array( '@id' => home_url( '/#organization' ) ),
 		'citation'     => array(),
 	);

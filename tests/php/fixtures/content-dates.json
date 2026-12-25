@@ -1,0 +1,226 @@
+{
+    "": {
+        "date": "2026-12-25",
+        "hash": "46b01722a199"
+    },
+    "receipt-templates": {
+        "date": "2026-10-25",
+        "hash": "1e2a33a69828"
+    },
+    "verify-receipt": {
+        "date": "2026-10-20",
+        "hash": "808ba0560ab3"
+    },
+    "receipt-generator-widget": {
+        "date": "2026-12-25",
+        "hash": "d746f488d222"
+    },
+    "receipt-requirements": {
+        "date": "2026-12-25",
+        "hash": "ae295e30e135"
+    },
+    "rent-receipt": {
+        "date": "2026-10-25",
+        "hash": "cf6b08de22e1"
+    },
+    "hotel-receipt": {
+        "date": "2026-12-25",
+        "hash": "f20ec0997233"
+    },
+    "restaurant-receipt": {
+        "date": "2026-11-01",
+        "hash": "e1013866bcf6"
+    },
+    "cash-receipt": {
+        "date": "2026-11-01",
+        "hash": "b8a1bf4cb50f"
+    },
+    "freelance-receipt": {
+        "date": "2026-10-14",
+        "hash": "875788720a2c"
+    },
+    "mechanic-receipt": {
+        "date": "2026-11-01",
+        "hash": "5cf5b403baf9"
+    },
+    "cleaning-receipt": {
+        "date": "2026-11-01",
+        "hash": "73528e7ad281"
+    },
+    "donation-receipt": {
+        "date": "2026-10-25",
+        "hash": "8c932cfba938"
+    },
+    "taxi-receipt": {
+        "date": "2026-11-01",
+        "hash": "98f0e521daf4"
+    },
+    "childcare-receipt": {
+        "date": "",
+        "hash": "3a1a7d4212e9"
+    },
+    "hardware-store-receipt": {
+        "date": "",
+        "hash": "09d72c9549e3"
+    },
+    "salon-spa-receipt": {
+        "date": "",
+        "hash": "68095d4ec2ee"
+    },
+    "construction-receipt": {
+        "date": "2026-11-01",
+        "hash": "fd8a94efb30c"
+    },
+    "hra-rent-receipt": {
+        "date": "2026-10-25",
+        "hash": "e558f30947e9"
+    },
+    "payment-receipt": {
+        "date": "2026-11-01",
+        "hash": "0de6e32763aa"
+    },
+    "deposit-receipt": {
+        "date": "",
+        "hash": "a96762b5b4bb"
+    },
+    "refund-receipt": {
+        "date": "",
+        "hash": "bb409cedf665"
+    },
+    "missing-receipt-form": {
+        "date": "2026-11-01",
+        "hash": "364be66a8866"
+    },
+    "rent-receipt-laws/california": {
+        "date": "",
+        "hash": "6d95b475dd7d"
+    },
+    "rent-receipt-laws/colorado": {
+        "date": "",
+        "hash": "036a3168814b"
+    },
+    "rent-receipt-laws/connecticut": {
+        "date": "",
+        "hash": "d20169455a73"
+    },
+    "rent-receipt-laws/delaware": {
+        "date": "",
+        "hash": "59fd224d2b76"
+    },
+    "rent-receipt-laws/district-of-columbia": {
+        "date": "",
+        "hash": "e0e1451d9dac"
+    },
+    "rent-receipt-laws/hawaii": {
+        "date": "",
+        "hash": "2d6db6e958c3"
+    },
+    "rent-receipt-laws/maine": {
+        "date": "",
+        "hash": "9aff7b0c6b51"
+    },
+    "rent-receipt-laws/maryland": {
+        "date": "",
+        "hash": "497dc8797dd5"
+    },
+    "rent-receipt-laws/massachusetts": {
+        "date": "",
+        "hash": "cf2f9872e212"
+    },
+    "rent-receipt-laws/minnesota": {
+        "date": "",
+        "hash": "960e0e5514b3"
+    },
+    "rent-receipt-laws/nevada": {
+        "date": "",
+        "hash": "229ba64f91fb"
+    },
+    "rent-receipt-laws/new-jersey": {
+        "date": "",
+        "hash": "16fa1ac71bcf"
+    },
+    "rent-receipt-laws/new-york": {
+        "date": "2026-11-22",
+        "hash": "1d88b80b4239"
+    },
+    "rent-receipt-laws/oregon": {
+        "date": "",
+        "hash": "0c7adeca785c"
+    },
+    "rent-receipt-laws/texas": {
+        "date": "",
+        "hash": "ab9a633703d8"
+    },
+    "rent-receipt-laws/virginia": {
+        "date": "2026-11-22",
+        "hash": "2009b08fe375"
+    },
+    "rent-receipt-laws/washington": {
+        "date": "",
+        "hash": "94d850b8ed3c"
+    },
+    "rent-receipt-laws/wisconsin": {
+        "date": "",
+        "hash": "00103cf718b3"
+    },
+    "rent-receipt-laws/ohio": {
+        "date": "",
+        "hash": "64bbd77433bd"
+    },
+    "rent-receipt-laws/alaska": {
+        "date": "",
+        "hash": "6622dbf49d17"
+    },
+    "rent-receipt-laws/idaho": {
+        "date": "",
+        "hash": "922a8745961a"
+    },
+    "rent-receipt-laws/louisiana": {
+        "date": "",
+        "hash": "fa8ad262e5ac"
+    },
+    "rent-receipt-laws/ohio/cincinnati": {
+        "date": "",
+        "hash": "527e076af7ca"
+    },
+    "rent-receipt-laws/ohio/columbus": {
+        "date": "",
+        "hash": "f49c835ecb99"
+    },
+    "rent-receipt-laws/canada": {
+        "date": "",
+        "hash": "4e268a975b75"
+    },
+    "rent-receipt-laws/uk": {
+        "date": "",
+        "hash": "b93a6f373839"
+    },
+    "rent-receipt-laws/canada/british-columbia": {
+        "date": "",
+        "hash": "51ce78fb60ad"
+    },
+    "rent-receipt-laws/canada/manitoba": {
+        "date": "",
+        "hash": "3ee3bc1df052"
+    },
+    "rent-receipt-laws/canada/ontario": {
+        "date": "",
+        "hash": "80980b5592e2"
+    },
+    "rent-receipt-laws/canada/quebec": {
+        "date": "",
+        "hash": "de6edd55f93b"
+    },
+    "rent-receipt-laws": {
+        "date": "2026-11-22",
+        "hash": "9325d9f85201"
+    },
+    "vat-receipts-in-the-uk": {
+        "date": "2026-11-01",
+        "hash": "dc4d238e20c6"
+    },
+    "what-is-a-vat-receipt": {
+        "date": "2026-11-01",
+        "hash": "28f17a9c3f81"
+    }
+}

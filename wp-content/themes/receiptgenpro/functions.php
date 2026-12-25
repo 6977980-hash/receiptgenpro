@@ -31,7 +31,7 @@ define( 'RF_SOCIAL_LINKEDIN', '' ); // e.g. 'https://linkedin.com/company/receip
 define( 'RF_FOUNDER_NAME', 'Ali Ahmad' );
 define( 'RF_FOUNDER_TITLE', 'Web developer' );
 define( 'RF_FOUNDER_LINKEDIN', 'https://www.linkedin.com/in/ali-ahmad-chaudhry-12777486/' );
-define( 'RF_THEME_VERSION', '1.4.9' );
+define( 'RF_THEME_VERSION', '1.4.10' );
 
 /* ==========================================================================
    2. THEME SETUP
@@ -163,6 +163,7 @@ require get_template_directory() . '/inc/category-data.php';
 require get_template_directory() . '/inc/requirements.php';
 require get_template_directory() . '/inc/rent-laws.php';
 require get_template_directory() . '/inc/feature-pages.php';
+require get_template_directory() . '/inc/content-dates.php'; // v1.4.10: sitemap dates of theme texts.
 
 /* ==========================================================================
    7b. SEPT 2026 AUDIT FIXES (v1.1.0)

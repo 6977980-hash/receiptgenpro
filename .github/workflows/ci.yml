@@ -49,6 +49,8 @@ jobs:
         run: php tests/php/v148-test.php
       - name: 1.4.9 template fields that replace a business details field
         run: php tests/php/v149-test.php
+      - name: 1.4.10 sitemap dates follow the theme's texts
+        run: php tests/php/v1410-test.php
 
   js-tests:
     runs-on: ubuntu-latest

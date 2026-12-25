@@ -29,9 +29,9 @@ while ( have_posts() ) :
 					<span>By <a href="<?php echo esc_url( get_author_posts_url( get_the_author_meta( 'ID' ) ) ); ?>"><?php the_author(); ?></a></span>
 					<span aria-hidden="true">·</span>
 					<span>Published <?php echo esc_html( get_the_date() ); ?></span>
-					<?php if ( get_the_modified_date() !== get_the_date() ) : ?>
+					<?php if ( rf_modified_date() !== get_the_date() ) : ?>
 						<span aria-hidden="true">·</span>
-						<span>Updated <?php the_modified_date(); ?></span>
+						<span>Updated <?php echo esc_html( rf_modified_date() ); ?></span>
 					<?php endif; ?>
 					<?php
 					// Audit 25 Oct (A25-M7): the date the official sources were
