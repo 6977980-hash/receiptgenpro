@@ -45,6 +45,8 @@ jobs:
         run: php tests/php/v145-test.php
       - name: 1.4.6 widget credit link and page wording (donation, salon, HRA, homepage)
         run: php tests/php/v146-test.php
+      - name: 1.4.8 yearly PAN limit and the hotel balance
+        run: php tests/php/v148-test.php
 
   js-tests:
     runs-on: ubuntu-latest
