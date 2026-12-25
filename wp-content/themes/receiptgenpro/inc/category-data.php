@@ -110,7 +110,7 @@ function rf_receipt_categories() {
 			'primary_keyword'  => 'hotel receipt generator',
 			'related'          => array( 'restaurant-receipt', 'taxi-receipt', 'cleaning-receipt', 'cash-receipt' ),
 			'icon'             => '🏨',
-			'default_fields'   => array( 'Guest Name', 'Room Number / Type', 'Check-in / Check-out Dates', 'Nights × Nightly Rate', 'Taxes & Fees', 'Total Paid' ),
+			'default_fields'   => array( 'Guest Name', 'Room Number / Type', 'Check-in / Check-out Dates', 'Nights × Nightly Rate', 'Taxes & Fees', 'Amount Paid & Balance Due' ),
 			'highlights'       => array(
 				'Made for small hotels, guesthouses, B&Bs and short-term rental hosts',
 				'Nights × nightly rate as a line item, plus a tax rate or separate lines for taxes and fees',
@@ -132,6 +132,7 @@ function rf_receipt_categories() {
 					array( 'id' => 'checkout', 'label' => 'Check-out', 'type' => 'date' ),
 					array( 'id' => 'hotel_address', 'label' => 'Hotel Address', 'type' => 'text', 'ph' => 'e.g. 12 Marine Drive, Brighton' ),
 				),
+				'paid'           => true, // v1.4.8 (M4): the page promises the balance of a folio
 			),
 		),
 

@@ -1,5 +1,15 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.4.8 — 26 Dec 2026 (verified audit of 25 Dec, batch C: form logic)
+
+- **HRA landlord PAN** (H4): the rule is rent above ₹1,00,000 in the tax year, not ₹8,333 a month. The checker compares 12 months of the receipt's rent with ₹1,00,000 (`'per_year' => true`) and says "if you pay this rent for the whole year", so ₹8,333.33 no longer asks for the PAN. "Receipts for several months" adds up the chosen months per tax year (April to March): above the limit the PAN is needed; below it, for part of a year, it asks about other rent paid that year. `/receipt-requirements/` shows "Rent for the year over ₹1,00,000".
+- **Hotel balance** (M4): the hotel receipt has the Amount Paid field, and prints Balance Due or Change / Credit, as its page says.
+- **Donations** (M6): a returned benefit of 0 (or a negative number) counts as none, on the receipt and in the QR code. While a benefit is entered, "No goods or services were provided" is unticked and disabled; the receipt never says both, and the visitor's own choice comes back afterwards. New notes: a benefit worth the whole gift or more, an in-kind gift with a price, and gifts dated outside a statement's tax year. An in-kind gift prints no payment method.
+- **Reversed dates** (N3): hotel, rent and childcare periods that end before they start get a note under the second date, and the checker doesn't tick them. The download is not blocked; the same day is fine.
+- **Credit note** (N5): switching to Credit note picks "Store credit" and prints it as "Credit Method"; switching back restores the refund method.
+- **Currency code** (N6): "Other" with a code that isn't three letters gets a hint, and the check before downloading asks about it.
+- Tests: `tests/v148-form-logic.test.js`, `tests/php/v148-test.php`.
+
 ## 1.4.7 — 25 Dec 2026 (verified audit of 25 Dec, batch B: privacy and numbering)
 
 - **"Forget saved details" stays forgotten** (N1): with the generator open in several tabs, a tab where "Remember my business details" was still ticked saved the details again, tax number included. Forgetting (or unticking) in one tab now unticks the box in the others, with a note. A tab that missed the browser's `storage` event checks before it saves. What is typed on screen stays.

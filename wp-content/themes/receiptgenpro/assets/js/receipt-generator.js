@@ -91,6 +91,13 @@
  * v1.4.7 (verified audit of 25 Dec, batch B): with the generator open in
  * several tabs, "Forget saved details" in one is not undone by the others,
  * and two tabs no longer give two receipts the same number.
+ *
+ * v1.4.8 (verified audit of 25 Dec, batch C): the landlord PAN limit is a
+ * year's rent (₹1,00,000) everywhere; notes for reversed dates, an
+ * in-kind gift with a price, a benefit worth the whole gift, a gift date
+ * outside the statement's year and a currency code that isn't one; a
+ * benefit of 0 counts as none, and the "no goods or services" box follows
+ * it; a credit note has a credit method.
  */
 ( function () {
 	'use strict';
@@ -627,11 +634,16 @@
 	// facts: { business, client, date, items, total, words, signature,
 	//          statement: true | false | null (null = not on this template),
 	//          x: { <extra field id>: true | false }, amount, cash,
-	//          currency, months (rent months the receipt covers, default 1) }
+	//          currency, months (rent months the receipt covers, default 1),
+	//          reversed: { <field id>: true } for a period that ends before
+	//          it starts, which doesn't count as filled in }
 	// `currency` is the one the purpose's amounts are in (default USD).
 	// Returns one { label, status, optional } per check, where status is
 	// ok | missing | nofield | manual | na | currency (an amount limit in
 	// another currency than the receipt's, which the visitor must judge).
+	// `yearly` is set when the limit is for a year (when.per_year) and this
+	// receipt's rent was taken for all 12 months; `reversed` when the dates
+	// are in the wrong order.
 	function factFor( facts, key ) {
 		if ( key.indexOf( 'x:' ) === 0 ) {
 			var id = key.slice( 2 );
@@ -650,8 +662,13 @@
 				out.currency = currency;
 				return out;
 			}
-			// A monthly limit is compared with the amount per month.
-			var amount = when.per_month ? facts.amount / Math.max( 1, facts.months || 1 ) : facts.amount;
+			// A monthly limit is compared with the amount per month, a yearly
+			// one with 12 such months.
+			var months = Math.max( 1, facts.months || 1 );
+			var amount = when.per_year ? facts.amount * 12 / months : ( when.per_month ? facts.amount / months : facts.amount );
+			if ( when.per_year ) {
+				out.yearly = true;
+			}
 			if ( ( when.total_over !== undefined && ! ( amount > when.total_over ) ) || ( when.cash && ! facts.cash ) ) {
 				out.status = 'na';
 				return out;
@@ -672,6 +689,12 @@
 			} else {
 				out.status = present.some( Boolean ) ? 'ok' : ( present.length ? 'missing' : 'nofield' );
 			}
+			if ( out.status === 'ok' && facts.reversed && keys.some( function ( k ) {
+				return facts.reversed[ k.replace( /^x:/, '' ) ];
+			} ) ) {
+				out.status = 'missing';
+				out.reversed = true;
+			}
 			return out;
 		} );
 	}
@@ -689,6 +712,34 @@
 			return 1;
 		}
 		return Math.max( 1, Math.round( ( ( b - a ) / 86400000 + 1 ) / 30.44 ) );
+	}
+
+	// From / to date fields (extra field ids) and what to say when the second
+	// date is before the first. The same day is fine (one day of care, a
+	// day room).
+	var DATE_PAIRS = [
+		[ 'checkin', 'checkout', 'Check-out is before check-in. Check both dates.' ],
+		[ 'period_from', 'period_to', 'The rent period ends before it starts. Check both dates.' ],
+		[ 'care_from', 'care_to', 'The care period ends before it starts. Check both dates.' ]
+	];
+
+	// True when both dates (YYYY-MM-DD) are set and `to` is before `from`.
+	function isReversed( from, to ) {
+		return Date.parse( to ) < Date.parse( from ); // NaN (an empty date) is never less
+	}
+
+	// What the months ('YYYY-MM') of one rent come to in the Indian tax year
+	// (April to March) where they come to the most: { amount, count, months
+	// in that year }. The ₹1,00,000 PAN limit is per tax year.
+	function busiestYear( months, rent ) {
+		var years = {};
+		var count = 0;
+		( months || [] ).forEach( function ( ym ) {
+			var key = financialYear( ym ).from;
+			years[ key ] = ( years[ key ] || 0 ) + 1;
+			count = Math.max( count, years[ key ] );
+		} );
+		return { count: count, amount: toCents( rent * count ) / 100 };
 	}
 
 	// Cuts by code point, so an emoji or a CJK surrogate pair is never split.
@@ -1094,6 +1145,8 @@
 			lineCents: lineCents,
 			stripBidi: stripBidi,
 			monthsBetween: monthsBetween,
+			isReversed: isReversed,
+			busiestYear: busiestYear,
 			clip: clip,
 			qrPixels: qrPixels,
 			qrModulesFor: qrModulesFor,
@@ -1270,6 +1323,9 @@
 			nofield: 'Not on this template',
 			manual: 'Do this on the printed receipt',
 			na: 'Not needed for this amount',
+			naYear: 'Not needed if you pay this rent for the whole year',
+			missingYear: 'Needed if you pay this rent for the whole year',
+			reversed: 'The dates are in the wrong order',
 			currency: 'The limit is in %s, so check this yourself'
 		};
 
@@ -1296,7 +1352,8 @@
 			var html = '<p class="rf-checker-summary' + ( done === needed.length ? ' rf-checker-all-done' : '' ) + '">' + summary + '</p><ul>';
 			results.forEach( function ( r ) {
 				var status = r.status === 'missing' && r.optional ? 'optional' : r.status;
-				var note = r.status === 'missing' && r.optional ? 'Recommended' : STATUS_TEXT[ r.status ].replace( '%s', r.currency || '' );
+				var textKey = r.reversed ? 'reversed' : ( r.yearly && STATUS_TEXT[ r.status + 'Year' ] ? r.status + 'Year' : r.status );
+				var note = r.status === 'missing' && r.optional ? 'Recommended' : STATUS_TEXT[ textKey ].replace( '%s', r.currency || '' );
 				html += '<li class="rf-check-' + ( status === 'currency' ? 'manual' : status ) + '"><span class="rf-check-label">' + escapeHtml( r.label ) + '</span>' +
 					( note ? '<span class="rf-check-note">' + escapeHtml( note ) + '</span>' : '' ) + '</li>';
 			} );
@@ -1410,6 +1467,9 @@
 					carry[ el.id ] = el.value;
 				}
 			} );
+			if ( fieldValue( 'rf-doc-mode' ) === 'credit' ) {
+				delete carry[ 'rf-x-refund_method' ]; // a credit method; the new form starts as a refund
+			}
 			var parts = typeFieldsHtml( f );
 			[ 'extra', 'tippaid', 'statement', 'doc', 'months' ].forEach( function ( key ) {
 				var box = document.getElementById( 'rf-type-' + key );
@@ -1799,6 +1859,9 @@
 			storeFields().forEach( function ( el ) {
 				data.fields[ el.id ] = el.type === 'checkbox' ? el.checked : el.value;
 			} );
+			if ( statement && statement.dataset.own ) {
+				data.fields[ statement.id ] = statement.dataset.own === '1'; // the visitor's choice (syncStatement)
+			}
 			itemsList.querySelectorAll( '.rf-item-row' ).forEach( function ( row ) {
 				data.items.push( {
 					name: row.querySelector( '.rf-item-name' ).value,
@@ -2231,6 +2294,8 @@
 		}
 
 		// ---- Live re-render on any field change ------------------------------
+		form.addEventListener( 'input', switchCreditMethod );
+		form.addEventListener( 'change', switchCreditMethod );
 		form.addEventListener( 'input', renderReceipt );
 		form.addEventListener( 'change', renderReceipt );
 
@@ -2381,7 +2446,7 @@
 			if ( notes.negative ) {
 				text.push( cfg.refund ?
 					'Negative numbers count as 0. Enter refunded amounts as positive numbers; the receipt says they were refunded.' :
-					'Negative numbers count as 0. For a refund or a reduction, use the discount.' );
+					( cfg.noTax ? 'Negative numbers count as 0.' : 'Negative numbers count as 0. For a refund or a reduction, use the discount.' ) );
 			}
 			if ( notes.max ) {
 				text.push( 'Amounts are limited to ' + money( symbol, MAX_AMOUNT ) + '.' );
@@ -2391,6 +2456,12 @@
 			}
 			if ( notes.discount ) {
 				text.push( 'The discount is more than the subtotal, so only ' + money( symbol, notes.discount ) + ' is taken off.' );
+			}
+			if ( notes.inKindPrice ) {
+				text.push( 'Gift Type is in-kind, but a price is entered. For a US receipt, describe the goods and leave the price empty: the donor works out the value. For a gift of money, choose the cash type.' );
+			}
+			if ( notes.giftDates ) {
+				text.push( ( notes.giftDates === 1 ? '1 gift is' : notes.giftDates + ' gifts are' ) + ' dated outside ' + notes.year + ', the tax year of this statement. Check the dates or the tax year.' );
 			}
 			var html = text.join( ' ' );
 			if ( formNotice.textContent !== html ) {
@@ -2415,7 +2486,9 @@
 
 		// A year-end statement: the tax year and a date under each gift. A
 		// refund in GST bill mode: the note that it isn't a GST credit note.
-		function showDocFields( annual, refundGst ) {
+		// An in-kind gift has no payment method, and a credit note has a
+		// credit method instead of a refund method.
+		function showDocFields( annual, refundGst, inKindGift, credit ) {
 			itemsList.classList.toggle( 'rf-annual-mode', annual );
 			var yearField = document.getElementById( 'rf-tax-year-field' );
 			if ( yearField ) {
@@ -2425,6 +2498,30 @@
 			if ( note ) {
 				note.hidden = ! refundGst;
 			}
+			var payField = document.getElementById( 'rf-payment-method-field' );
+			if ( payField ) {
+				payField.hidden = cfg.refund || inKindGift;
+			}
+			var method = document.getElementById( 'rf-x-refund_method' );
+			if ( method ) {
+				method.dataset.label = credit ? 'Credit Method' : 'Refund Method';
+				setLabel( method.id, method.dataset.label );
+			}
+		}
+
+		// Switching the Document menu to a credit note picks "Store credit",
+		// and switching back brings back the refund method chosen before.
+		// Runs before the redraw, and only on a switch, so a reloaded draft
+		// keeps its method.
+		function switchCreditMethod( e ) {
+			var method = document.getElementById( 'rf-x-refund_method' );
+			if ( e.target.id !== 'rf-doc-mode' || ! method || method.dataset.mode === e.target.value ) {
+				return;
+			}
+			var credit = e.target.value === 'credit';
+			method.dataset[ credit ? 'refund' : 'credit' ] = method.value;
+			method.dataset.mode = e.target.value;
+			method.value = credit ? method.dataset.credit || 'Store credit' : method.dataset.refund || method.options[0].value;
 		}
 
 		// ---- Receipts for several months (HRA) ------------------------------------
@@ -2437,8 +2534,9 @@
 		}
 
 		// The panel's notes: a range that can't be used, and the landlord PAN
-		// when a year of this rent is above ₹1,00,000 (the rule and wording
-		// of the HRA check in inc/requirements.php). Neither blocks.
+		// when the chosen months come to more than ₹1,00,000 in a tax year
+		// (the rule of the HRA check in inc/requirements.php), or a question
+		// about the rest of that year when they don't. Neither blocks.
 		function monthsNotes( currency ) {
 			var notes = [];
 			var range = monthRange( fieldValue( 'rf-months-from' ), fieldValue( 'rf-months-to' ) );
@@ -2447,8 +2545,15 @@
 			} else if ( range.error ) {
 				notes.push( 'Choose a From month and a To month on or after it.' );
 			}
-			if ( currency === 'INR' && monthsRent() * 12 > 100000 && ! fieldValue( 'rf-x-landlord_pan' ) ) {
-				notes.push( 'A year of this rent is above ₹1,00,000, so the landlord\'s PAN is needed on the receipts. If the landlord has no PAN, employers usually ask for a signed declaration from the landlord instead.' );
+			if ( currency === 'INR' && monthsRent() && range.months.length && ! fieldValue( 'rf-x-landlord_pan' ) ) {
+				var year = busiestYear( range.months, monthsRent() );
+				var sum = ( year.count === 1 ? 'The month' : 'The ' + year.count + ' months' ) + ( year.count < range.months.length ? ' in one tax year (April to March)' : ' chosen' ) +
+					( year.count === 1 ? ' comes to ' : ' come to ' ) + money( '₹', year.amount );
+				if ( year.amount > 100000 ) {
+					notes.push( sum + ', above ₹1,00,000, so the landlord\'s PAN is needed on the receipts. If the landlord has no PAN, employers usually ask for a signed declaration from the landlord instead.' );
+				} else if ( year.count < 12 ) {
+					notes.push( sum + '. Did you pay other rent in the same tax year (April to March)? If the year\'s total is above ₹1,00,000, the landlord\'s PAN is needed.' );
+				}
 			}
 			return notes;
 		}
@@ -2470,28 +2575,76 @@
 			note.hidden = ! text;
 		}
 
-		// HRA form: a hint (never a block) when the landlord PAN doesn't
-		// look like one. The field is rebuilt on a type switch, so is its hint.
-		function updatePanHint() {
-			var pan = document.getElementById( 'rf-x-landlord_pan' );
-			if ( ! pan ) {
+		// A hint under a field (never a block), hidden when `text` is empty.
+		// It joins the field's own aria-describedby. A field that is rebuilt
+		// on a type switch gets a new hint with it.
+		function fieldHint( input, id, text ) {
+			if ( ! input ) {
 				return;
 			}
-			var hint = document.getElementById( 'rf-pan-hint' );
+			var hint = document.getElementById( id );
 			if ( ! hint ) {
+				if ( ! text ) {
+					return;
+				}
 				hint = document.createElement( 'p' );
-				hint.id = 'rf-pan-hint';
+				hint.id = id;
 				hint.className = 'rf-field-hint rf-field-warn';
-				hint.textContent = 'This doesn\'t look like a PAN: 5 letters, 4 digits, then a letter (e.g. ABCDE1234F). Check it before you print.';
-				pan.parentNode.appendChild( hint );
+				input.closest( '.rf-field' ).appendChild( hint );
 			}
-			var bad = !! pan.value.trim() && ! isPan( pan.value );
-			hint.hidden = ! bad;
-			if ( bad ) {
-				pan.setAttribute( 'aria-describedby', 'rf-pan-hint' );
+			if ( hint.textContent !== text ) {
+				hint.textContent = text;
+			}
+			hint.hidden = ! text;
+			var ids = ( input.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ ).filter( function ( v ) {
+				return v && v !== id;
+			} ).concat( text ? id : [] );
+			if ( ids.length ) {
+				input.setAttribute( 'aria-describedby', ids.join( ' ' ) );
 			} else {
-				pan.removeAttribute( 'aria-describedby' );
+				input.removeAttribute( 'aria-describedby' );
 			}
+		}
+
+		// HRA form: the landlord PAN doesn't look like one.
+		function updatePanHint() {
+			var pan = document.getElementById( 'rf-x-landlord_pan' );
+			fieldHint( pan, 'rf-pan-hint', pan && pan.value.trim() && ! isPan( pan.value ) ?
+				'This doesn\'t look like a PAN: 5 letters, 4 digits, then a letter (e.g. ABCDE1234F). Check it before you print.' : '' );
+		}
+
+		// Hints for periods that end before they start. Returns the ids of
+		// their fields, { <extra field id>: true }, for the checker.
+		function updateDateHints() {
+			var reversed = {};
+			DATE_PAIRS.forEach( function ( pair ) {
+				var bad = isReversed( fieldValue( 'rf-x-' + pair[0] ), fieldValue( 'rf-x-' + pair[1] ) );
+				fieldHint( document.getElementById( 'rf-x-' + pair[1] ), 'rf-' + pair[1] + '-hint', bad ? pair[2] : '' );
+				if ( bad ) {
+					reversed[ pair[0] ] = reversed[ pair[1] ] = true;
+				}
+			} );
+			return reversed;
+		}
+
+		// While the donor got something in return, "No goods or services were
+		// provided" can't be ticked. The visitor's own choice is kept in
+		// data-own and comes back when the benefit is cleared.
+		function syncStatement( benefit ) {
+			if ( ! statement ) {
+				return;
+			}
+			if ( benefit && ! statement.dataset.own ) {
+				statement.dataset.own = statement.checked ? '1' : '0';
+			}
+			if ( benefit ) {
+				statement.checked = false;
+			} else if ( statement.dataset.own ) {
+				statement.checked = statement.dataset.own === '1';
+				delete statement.dataset.own;
+			}
+			statement.disabled = benefit;
+			fieldHint( statement, 'rf-statement-hint', benefit ? 'Off, because you entered something the donor received in return.' : '' );
 		}
 
 		// ---- Check before downloading an empty receipt ------------------------
@@ -2515,7 +2668,7 @@
 		var pendingFacts = null;
 		function checkBeforeExport( run, facts ) {
 			var f = facts || exportFacts;
-			if ( ! exportCheck || ! f || ( f.business && ! f.zero ) || exportOkPrint === receiptPrint() ) {
+			if ( ! exportCheck || ! f || ( f.business && ! f.zero && ! f.noCurrency ) || exportOkPrint === receiptPrint() ) {
 				hideExportCheck();
 				run();
 				return;
@@ -2527,6 +2680,9 @@
 			}
 			if ( f.zero ) {
 				problems.push( 'the total is ' + f.total );
+			}
+			if ( f.noCurrency ) {
+				problems.push( 'the currency code is not three letters, so the amounts have no currency' );
 			}
 			exportCheckText.textContent = 'Before you download: ' + problems.join( ', and ' ) + '.';
 			pendingExport = run;
@@ -2547,7 +2703,9 @@
 			document.getElementById( 'rf-export-back' ).addEventListener( 'click', function () {
 				var f = pendingFacts || exportFacts || {};
 				hideExportCheck();
-				var target = ! f.business ? document.getElementById( 'rf-business-name' ) : ( f.months ? document.getElementById( 'rf-months-rent' ) : itemsList.querySelector( '.rf-item-price' ) );
+				var target = ! f.business ? document.getElementById( 'rf-business-name' ) :
+					( ! f.zero ? document.getElementById( 'rf-currency-code' ) :
+						( f.months ? document.getElementById( 'rf-months-rent' ) : itemsList.querySelector( '.rf-item-price' ) ) );
 				if ( target ) {
 					target.focus();
 				}
@@ -2569,6 +2727,7 @@
 			var annual    = docMode === 'annual';
 			var year      = annual ? taxYear( fieldValue( 'rf-tax-year' ) ) : null;
 			var credit    = cfg.refund && docMode === 'credit';
+			var inKindGift = cfg.inKind && ! annual && /^In-kind/.test( fieldValue( 'rf-x-gift_type' ) );
 			var title     = credit ? 'CREDIT NOTE' : ( annual ? 'ANNUAL DONATION STATEMENT' : cfg.title );
 			// "this contribution" → "these contributions" on a statement.
 			var gifts     = function ( text ) {
@@ -2599,17 +2758,26 @@
 			var notes     = document.getElementById( 'rf-notes' ).value.trim();
 			var items     = job ? [ { name: 'House rent for ' + monthLabel( job.month ), qty: 1, price: job.rent, lineCents: lineCents( 1, job.rent, dp ), noValue: false, code: '', date: '' } ] : collectItems( fix, gst, annual );
 			showGstFields( gst );
-			showDocFields( annual, cfg.refund && gst );
+			showDocFields( annual, cfg.refund && gst, inKindGift, credit );
 			updatePanHint();
+			var reversed = updateDateHints();
 			applySteps();
 			if ( otherBox ) {
 				otherBox.hidden = currencySel.value !== OTHER;
+				fieldHint( document.getElementById( 'rf-currency-code' ), 'rf-currency-code-warn', currency ? '' : 'Until this is a three-letter code, such as CHF, the receipt shows no currency.' );
 			}
 			var tipRaw    = tipInput && ! cfg.noTax ? tipInput.value : '';
 			var tipCents  = toMinor( capped( tipRaw, MAX_AMOUNT ), dp );
 			var paidRaw   = paidInput ? paidInput.value.trim() : '';
 
-			[ taxRaw, tax2Raw, discRaw, tipRaw, paidRaw ].forEach( function ( v ) {
+			// What the donor got in return; a value of 0 is nothing.
+			var qpqDesc  = fieldValue( 'rf-x-qpq_desc' );
+			var qpqRaw   = fieldValue( 'rf-x-qpq_value' );
+			var qpqCents = toMinor( capped( qpqRaw, MAX_AMOUNT ), dp );
+			var benefit  = !! qpqDesc || qpqCents > 0;
+			syncStatement( benefit );
+
+			[ taxRaw, tax2Raw, discRaw, tipRaw, paidRaw, qpqRaw ].forEach( function ( v ) {
 				if ( isNegative( v ) ) {
 					fix.negative = true;
 				}
@@ -2617,7 +2785,7 @@
 			if ( isOver( taxRaw, MAX_RATE ) || isOver( tax2Raw, MAX_RATE ) || ( discType === 'percent' && isOver( discRaw, MAX_RATE ) ) ) {
 				fix.rate = true;
 			}
-			if ( ( discType === 'amount' && isOver( discRaw, MAX_AMOUNT ) ) || isOver( tipRaw, MAX_AMOUNT ) || isOver( paidRaw, MAX_AMOUNT ) ) {
+			if ( ( discType === 'amount' && isOver( discRaw, MAX_AMOUNT ) ) || isOver( tipRaw, MAX_AMOUNT ) || isOver( paidRaw, MAX_AMOUNT ) || isOver( qpqRaw, MAX_AMOUNT ) ) {
 				fix.max = true;
 			}
 
@@ -2638,6 +2806,18 @@
 			if ( calc.discountClamped && subtotalCents ) {
 				fix.discount = calc.discountCents / unit;
 			}
+			fix.inKindPrice = inKindGift && totalCents > 0;
+			if ( annual && year ) {
+				fix.year = year;
+				fix.giftDates = items.filter( function ( it ) {
+					return it.date && it.date.slice( 0, 4 ) !== String( year );
+				} ).length;
+			}
+			// Nothing to deduct when the benefit is worth the whole gift. Not
+			// said when part of the gift is in kind, without a value here.
+			fieldHint( document.getElementById( 'rf-x-qpq_value' ), 'rf-qpq-hint', qpqCents > 0 && totalCents > 0 && qpqCents >= totalCents && ! items.some( function ( it ) {
+				return it.noValue;
+			} ) ? 'This is as much as the gift or more, so there may be nothing for the donor to deduct. Check both amounts.' : '' );
 			showNotices( fix, symbol );
 
 			// Amounts in the table may wrap only after a thousands comma, and
@@ -2680,12 +2860,13 @@
 			if ( client ) {
 				meta.push( '<div><strong>' + escapeHtml( cfg.clientLabel.replace( / \(optional\)$/i, '' ) ) + ':</strong> ' + escapeHtml( client ) + '</div>' );
 			}
-			// A statement covers gifts paid in different ways, and a refund
-			// prints its own refund method.
+			// A statement covers gifts paid in different ways, a refund prints
+			// its own refund method, and goods are not paid with a method.
+			var showPay = ! annual && ! cfg.refund && ! inKindGift;
 			if ( annual && year ) {
 				meta.push( '<div><strong>Gifts received:</strong> 1 Jan to 31 Dec ' + year + '</div>' );
 			}
-			if ( ! annual && ! cfg.refund ) {
+			if ( showPay ) {
 				meta.push( '<div><strong>Payment Method:</strong> ' + escapeHtml( payMethod ) + '</div>' );
 			}
 			if ( place ) {
@@ -2702,6 +2883,9 @@
 					var id = el.id.replace( /^rf-x-/, '' );
 					if ( annual && id === 'gift_type' ) {
 						return; // each row says whether it is cash or in kind
+					}
+					if ( id === 'qpq_value' && ! qpqCents ) {
+						return; // 0 is no benefit: not in the QR code either
 					}
 					if ( ! QPQ_FIELDS[ id ] ) { // printed in their own sentence
 						meta.push( '<div><strong>' + escapeHtml( label ) + ':</strong> ' + escapeHtml( formatExtra( el, fmt ) ) + '</div>' );
@@ -2723,12 +2907,10 @@
 
 			// Quid pro quo: what the donor received replaces the "no goods or
 			// services" statement.
-			var qpqDesc  = fieldValue( 'rf-x-qpq_desc' );
-			var qpqValue = fieldValue( 'rf-x-qpq_value' );
-			var qpqHtml  = '';
-			if ( qpqDesc || qpqValue ) {
+			var qpqHtml = '';
+			if ( benefit ) {
 				qpqHtml = '<p class="rf-receipt-statement">' + gifts( 'In return for this contribution' ) + ' the donor received ' + escapeHtml( qpqDesc || 'goods or services' ) +
-					( qpqValue ? ', with an estimated value of ' + money( symbol, capped( qpqValue, MAX_AMOUNT ) ) + '. Only the amount above this value may be tax-deductible.' :
+					( qpqCents ? ', with an estimated value of ' + money( symbol, qpqCents / unit ) + '. Only the amount above this value may be tax-deductible.' :
 						'. Only the amount above their value may be tax-deductible.' ) + '</p>';
 			}
 
@@ -2800,7 +2982,7 @@
 					tipCents: tipCents,
 					totalCents: totalCents,
 					paidCents: paid === null ? null : toMinor( paid, dp ),
-					payMethod: annual || cfg.refund ? '' : payMethod,
+					payMethod: showPay ? payMethod : '',
 					extras: annual ? qrExtras.filter( function ( e ) {
 						return e[2] !== 'gift_type';
 					} ) : qrExtras,
@@ -2876,7 +3058,8 @@
 				x: extraFacts(),
 				amount: total,
 				cash: payMethod === 'Cash',
-				currency: currency,
+				currency: currency || OTHER, // no code typed yet: still not the limit's currency
+				reversed: reversed,
 				months: monthsBetween( fieldValue( 'rf-x-period_from' ), fieldValue( 'rf-x-period_to' ) )
 			} );
 
@@ -2886,10 +3069,11 @@
 				zero: totalCents === 0 && ! items.some( function ( it ) {
 					return it.noValue; // an in-kind gift is described, not valued
 				} ),
+				noCurrency: ! currency,
 				total: money( symbol, total )
 			};
 
-			if ( exportCheck && ! exportCheck.hidden && exportFacts.business && ! exportFacts.zero ) {
+			if ( exportCheck && ! exportCheck.hidden && exportFacts.business && ! exportFacts.zero && ! exportFacts.noCurrency ) {
 				hideExportCheck(); // fixed in the form
 			}
 
@@ -3216,6 +3400,7 @@
 			var facts = {
 				business: !! fieldValue( 'rf-business-name' ),
 				zero: ! rent,
+				noCurrency: ! cur.code,
 				total: money( cur.symbol, rent ),
 				months: true
 			};

@@ -29,8 +29,10 @@
  * 'symbol' is the currency the purpose's amounts are in (default '$'), and
  * 'currency' its code (default 'USD'): a 'total_over' limit is only checked
  * on a receipt in that currency (v1.3.3), otherwise the visitor is told to
- * check it. 'per_month' => true in 'when' compares the amount per month
- * (rent receipts covering a From–To period) with the limit.
+ * check it. 'per_year' => true in 'when' (v1.4.8) compares a year of the
+ * receipt's rent (12 × its amount per month) with the limit; 'per_month'
+ * => true compares the amount per month. Both divide a receipt covering a
+ * From–To period by its months.
  *
  * 'sources' are array( label, url ); url may be '' when the official page
  * could not be checked (it is then printed without a link).
@@ -74,10 +76,11 @@ function rf_receipt_purposes() {
 				array( 'label' => 'Amount in words', 'field' => 'words', 'optional' => true ),
 				array( 'label' => 'Date the rent was received', 'field' => 'date' ),
 				array(
-					'label' => 'Landlord PAN (rent above ₹1,00,000 a year, i.e. above ₹8,333 a month)',
+					// The rule is on the rent for the year, not a month (audit 25 Dec, H4).
+					'label' => 'Landlord PAN (when the rent for the year is above ₹1,00,000)',
 					'field' => 'x:landlord_pan',
-					'when'  => array( 'total_over' => 8333, 'per_month' => true ),
-					'note'  => 'Needed once the year\'s rent is above ₹1 lakh. If the landlord has no PAN, employers usually ask for a signed declaration from the landlord instead.',
+					'when'  => array( 'total_over' => 100000, 'per_year' => true ),
+					'note'  => 'Add up all the rent you pay in the tax year (April to March), also when the rent changes or you move. If the landlord has no PAN, employers usually ask for a signed declaration from the landlord instead.',
 				),
 				array( 'label' => 'Landlord signature', 'field' => 'signature', 'manual' => true ),
 				array(
@@ -256,7 +259,10 @@ function rf_requirement_when_text( $check, $purpose_key ) {
 	$symbol = $p['symbol'] ?? '$';
 	$parts  = array();
 	if ( isset( $check['when']['total_over'] ) ) {
-		$parts[] = 'Amount over ' . $symbol . number_format( $check['when']['total_over'] );
+		$limit   = $check['when']['total_over'];
+		// ₹1,00,000: a limit in lakh is grouped the Indian way.
+		$limit   = '₹' === $symbol && $limit >= 100000 ? number_format( floor( $limit / 100000 ) ) . ',' . substr_replace( sprintf( '%05d', $limit % 100000 ), ',', 2, 0 ) : number_format( $limit );
+		$parts[] = ( empty( $check['when']['per_year'] ) ? 'Amount over ' : 'Rent for the year over ' ) . $symbol . $limit;
 	}
 	if ( ! empty( $check['when']['cash'] ) ) {
 		$parts[] = 'paid in cash';
