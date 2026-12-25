@@ -24,11 +24,13 @@
 	}
 
 	// The embed code: iframe + credit link + an optional auto-height listener
-	// (sites that strip scripts keep the fixed height).
+	// (sites that strip scripts keep the fixed height). The credit link has
+	// the brand as its text and rel="nofollow" (Google's widget link policy).
+	// rf_widget_code() in inc/feature-pages.php prints the same code.
 	function buildCode( o ) {
 		var src = o.embedBase + o.slug + '/';
 		return '<iframe src="' + esc( src ) + '" title="' + esc( o.label ) + '" width="100%" height="' + o.height + '" style="border:0;width:100%;max-width:1180px" loading="lazy"></iframe>\n' +
-			'<p style="font-size:13px">Free <a href="' + esc( o.page ) + '">' + esc( o.label.toLowerCase() ) + '</a> by ' + esc( o.brand ) + '</p>\n' +
+			'<p style="font-size:13px">Receipt tool by <a href="' + esc( o.page ) + '" rel="nofollow">' + esc( o.brand ) + '</a></p>\n' +
 			heightScript( o.site );
 	}
 

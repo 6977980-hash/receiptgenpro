@@ -64,7 +64,8 @@ test( 'decodePayload rejects links without a valid receipt', () => {
 test( 'widget code has the iframe, the credit link and an origin-checked listener', () => {
 	const code = wb.buildCode( { embedBase: 'https://receiptgenpro.com/embed/', site: 'https://receiptgenpro.com/', brand: 'ReceiptGenPro', slug: 'rent-receipt', label: 'Rent Receipt Generator', page: 'https://receiptgenpro.com/rent-receipt/', height: 1600 } );
 	assert.match( code, /<iframe src="https:\/\/receiptgenpro\.com\/embed\/rent-receipt\/"/ );
-	assert.match( code, /<a href="https:\/\/receiptgenpro\.com\/rent-receipt\/">rent receipt generator<\/a> by ReceiptGenPro/ );
+	assert.match( code, /<p style="font-size:13px">Receipt tool by <a href="https:\/\/receiptgenpro\.com\/rent-receipt\/" rel="nofollow">ReceiptGenPro<\/a><\/p>/ );
+	assert.equal( ( code.match( /<a /g ) || [] ).length, 1, 'one link' );
 	assert.match( code, /e\.origin!=="https:\/\/receiptgenpro\.com"/ );
 } );
 

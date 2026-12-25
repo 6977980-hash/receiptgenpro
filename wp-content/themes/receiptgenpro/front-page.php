@@ -54,7 +54,7 @@ get_header();
 			<h2>How to Use the Receipt Generator</h2>
 			<ol class="rf-howto-steps">
 				<li><strong>Enter your business details.</strong> Add your business name and, if you like, upload your logo so the receipt looks branded and professional.</li>
-				<li><strong>Add the customer and items.</strong> Type in who the receipt is for, then add each item or service with its price — the total, tax and balance update live as you type.</li>
+				<li><strong>Add the customer and items.</strong> Type in who the receipt is for, then add each item or service with its price — the total and tax update live as you type.</li>
 				<li><strong>Choose your currency and payment method.</strong> Pick from common currencies and mark how the customer paid (cash, card, bank transfer, etc.).</li>
 				<li><strong>Preview instantly.</strong> Your receipt renders on the right side of the screen in real time, exactly as it will look when downloaded.</li>
 				<li><strong>Download as PDF, PNG or JPEG.</strong> One click generates a print-ready file. Nothing is saved on our servers — you keep full control of the file.</li>

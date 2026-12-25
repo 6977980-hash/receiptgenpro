@@ -1,5 +1,15 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.4.6 — 25 Dec 2026 (verified audit of 25 Dec, batch A: compliance and wording)
+
+- **Widget credit link** (H1): the embed code now ends with "Receipt tool by ReceiptGenPro", with the brand as the link text and `rel="nofollow"`, because Google lists keyword-rich links in distributed widgets as link spam. The page's rules say the link is nofollow and may be replaced by plain text. PHP (`rf_widget_code()`) and JS build the same code. Code already pasted on other sites does not change.
+- **Donation wording** (H2a): the donation page FAQ and the nonprofit guide no longer say a gift is "fully deductible" when nothing was given in return. They say it may be deductible, up to IRS limits, if the organization is qualified, with the 2026 rules from IRS Publication 505 and Topic 506.
+- **Salon page** (M3): the steps and FAQ point to the Tip and Stylist / Therapist fields; a tip added as an item is taxed and can be counted twice.
+- **HRA page** (N8): the FAQ describes the "Receipts for several months (one PDF)" option.
+- **Homepage** (M5): the how-to no longer promises a balance the general receipt does not have.
+- The page texts are in the database: `rf_v146_patches()`, one-time migration `rf_migration_v146` through `wp_update_post()`. Text the owner has edited is left alone.
+- Tests: `tests/php/v146-test.php`, plus the widget and tip checks in `tests/v146-widget-tip.test.js`.
+
 ## 1.4.5 — 23 Nov 2026 (Search Console export of 23 Nov)
 
 From the Search Console Performance export for the last 28 days (24 Oct to 20 Nov: 2,567 impressions, 12 clicks). Data and notes are in the project files (`gsc/2026-11-23/`).

@@ -1158,6 +1158,148 @@ function rf_migrate_v143_content() {
 }
 
 /**
+ * Theme 1.4.6 (verification of the 25 Dec 2026 audit, batch A: H2a, M3,
+ * N8). Every 'find' was copied from the live REST content on 25 Dec 2026
+ * (tests/php/fixtures/v146/), and only that exact text is replaced, so a
+ * sentence the owner has edited since is left alone.
+ *
+ * The 2026 deduction limits: IRS Publication 505 (2026), "What's New"
+ * (0.5% floor for itemizers), and IRS Topic no. 506 (non-itemizers, cash
+ * gifts up to $1,000, or $2,000 filing jointly).
+ *
+ * @return array slug => array( 'type' => post type, 'patches' => list )
+ */
+function rf_v146_patches() {
+	$pub    = '<a href="https://www.irs.gov/pub/irs-pdf/p1771.pdf" rel="noopener" target="_blank">IRS Publication 1771</a>';
+	$limits = 'For the 2026 tax year, donors who itemize can deduct only the part of their gifts above 0.5% of their adjusted gross income (<a href="https://www.irs.gov/publications/p505" rel="noopener" target="_blank">IRS Publication 505</a>), and donors who don\'t itemize can deduct up to $1,000 of cash gifts, or $2,000 if married filing jointly (<a href="https://www.irs.gov/taxtopics/tc506" rel="noopener" target="_blank">IRS Topic 506</a>).';
+
+	return array(
+		'donation-receipt' => array(
+			'type'    => 'page',
+			'patches' => array(
+				rf_v137_patch(
+					'FAQ: when a gift may be deductible',
+					'In the US, a gift is fully deductible when the donor got nothing in return. If the donor received goods or services, the receipt must give a good-faith estimate of their value, and only the amount above it is deductible (' . $pub . ').',
+					'In the US, a gift may be deductible, up to IRS limits, if your organization is qualified to receive tax-deductible contributions. If the donor received goods or services, the receipt must give a good-faith estimate of their value, and only the amount above it may be deductible (' . $pub . '). ' . $limits,
+					'a gift may be deductible, up to IRS limits'
+				),
+			),
+		),
+		'how-to-create-a-donation-receipt-for-nonprofits' => array(
+			'type'    => 'post',
+			'patches' => array(
+				rf_v137_patch(
+					'when a gift may be deductible',
+					'In the US, a gift is fully deductible when the donor got nothing in return. If the donor received goods or services, only the amount above a good-faith estimate of their value is deductible (' . $pub . '). This is why',
+					'In the US, a gift may be deductible, up to IRS limits, if the organization is qualified to receive tax-deductible contributions. If the donor received goods or services, only the amount above a good-faith estimate of their value may be deductible (' . $pub . '). ' . $limits . "</p>\n<p>This is why",
+					'a gift may be deductible, up to IRS limits'
+				),
+			),
+		),
+		'salon-spa-receipt' => array(
+			'type'    => 'page',
+			'patches' => array(
+				rf_v137_patch(
+					'step: the Stylist field',
+					'Add it in the notes field — useful for the salon\'s own commission tracking.',
+					'Enter it in the Stylist / Therapist field — useful for the salon\'s own commission tracking.',
+					'Enter it in the Stylist / Therapist field'
+				),
+				rf_v137_patch(
+					'step: the Tip field',
+					'Include the tip as its own line, then export as PDF, PNG or JPEG.',
+					'Enter it in the Tip field, not as an item: it is added after tax and prints on its own line. Then export as PDF, PNG or JPEG.',
+					'Enter it in the Tip field, not as an item'
+				),
+				rf_v137_patch(
+					'FAQ: the Stylist field',
+					'Yes — add it in the notes field so it\'s captured on the receipt copy the salon keeps for its own records.',
+					'Yes — enter it in the Stylist / Therapist field, and it prints on the receipt, including the copy the salon keeps for its own records.',
+					'Yes — enter it in the Stylist / Therapist field'
+				),
+				rf_v137_patch(
+					'FAQ: the Tip field',
+					'Yes — add the tip as its own item line, or note it separately in the notes field depending on how your business tracks gratuities.',
+					'Yes — use the Tip / Gratuity field. The tip prints on its own line and is added to the total after tax. Don\'t also add it as an item, or it will be counted twice and taxed.',
+					'Yes — use the Tip / Gratuity field'
+				),
+			),
+		),
+		'hra-rent-receipt' => array(
+			'type'    => 'page',
+			'patches' => array(
+				rf_v137_patch(
+					'FAQ: a whole year in one PDF',
+					'Yes — change the Rent Month and download one receipt per month. Each receipt still needs the landlord\'s signature and must match rent you actually paid.',
+					'Yes — open "Receipts for several months (one PDF)" in the form, choose the first and last month (up to 12, such as April to March) and click "Download all as one PDF". Each month gets its own page and receipt number. Each receipt still needs the landlord\'s signature and must match rent you actually paid.',
+					'Download all as one PDF'
+				),
+			),
+		),
+	);
+}
+
+/**
+ * One-time migration of theme 1.4.6, run from inc/setup-tasks.php like the
+ * 1.4.3 one: through wp_update_post() (each page keeps a revision), each
+ * finished slug recorded in rf_migration_v146, so it never runs twice.
+ */
+function rf_migration_v146_done() {
+	$state = get_option( 'rf_migration_v146' );
+	return is_array( $state ) && ! empty( $state['done'] );
+}
+
+function rf_migrate_v146_content() {
+	if ( rf_migration_v146_done() || wp_installing() ) {
+		return;
+	}
+	$state = get_option( 'rf_migration_v146' );
+	if ( is_array( $state ) ) {
+		if ( isset( $state['started'] ) && time() - strtotime( $state['started'] ) < 10 * MINUTE_IN_SECONDS ) {
+			return; // another run is still going
+		}
+		$state['started'] = gmdate( 'c' );
+		update_option( 'rf_migration_v146', $state, true );
+	} else {
+		$state = array( 'started' => gmdate( 'c' ), 'slugs' => array(), 'log' => array() );
+		if ( ! add_option( 'rf_migration_v146', $state, '', true ) ) {
+			return;
+		}
+	}
+	$state += array( 'slugs' => array(), 'log' => array() );
+
+	$kses = (bool) has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+	kses_remove_filters();
+
+	foreach ( rf_v146_patches() as $slug => $page ) {
+		if ( in_array( $slug, $state['slugs'], true ) ) {
+			continue;
+		}
+		$found = get_posts( array( 'name' => $slug, 'post_type' => $page['type'], 'post_status' => 'publish', 'numberposts' => 1 ) );
+		if ( ! $found ) {
+			$state['log'][] = "/$slug/: not found";
+		} else {
+			$content = $found[0]->post_content;
+			foreach ( $page['patches'] as $patch ) {
+				list( $content, $status ) = rf_fixes_apply_patch( $content, $patch );
+				$state['log'][]           = "/$slug/: {$patch['label']}: $status";
+			}
+			if ( $content !== $found[0]->post_content ) {
+				wp_update_post( array( 'ID' => $found[0]->ID, 'post_content' => wp_slash( $content ) ) );
+			}
+		}
+		$state['slugs'][] = $slug;
+		update_option( 'rf_migration_v146', $state, true );
+	}
+
+	if ( $kses ) {
+		kses_init_filters();
+	}
+	update_option( 'rf_migration_v146', array( 'done' => gmdate( 'c' ), 'log' => $state['log'] ), true );
+	do_action( 'litespeed_purge_all' );
+}
+
+/**
  * Editorial Policy page (audit H8). Created as a DRAFT by the admin tool so
  * the owner can read it before publishing — it describes commitments the
  * site then has to keep.
