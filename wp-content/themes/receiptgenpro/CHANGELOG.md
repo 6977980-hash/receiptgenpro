@@ -1,5 +1,14 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.6.0 — 26 Dec 2026 (verified audit of 25 Dec, last batch: receipt register)
+
+- **A list of your receipts, with CSV**: under the download buttons, "Keep a list of the receipts I download on this device" (off by default). While it is ticked, each download adds its number, date, document, business and customer name, currency, subtotal, discount, tax, tip, total, amount paid, balance due and payment method. "Download list (CSV)" makes a file for Excel or Google Sheets in the browser.
+- The same receipt in another format is updated, not added twice. "Receipts for several months" adds one row per month. A failed download adds nothing.
+- **Privacy**: only in this browser's localStorage, key `rgp-receipt-register`; no tax numbers, addresses, items or notes; nothing is uploaded; never in an embed. One receipt or the whole list can be removed, after a question. Unticking the box stops new entries and keeps the list. Every change reads the storage first, so a list deleted in one tab is not written back by another.
+- In the CSV, text that a spreadsheet would run as a formula gets an apostrophe in front. The list holds up to 5,000 receipts and says so when it is full.
+- The privacy policy, cookie policy and About Us name the new key: `rf_v160_patches()`, one-time migration `rf_migration_v160`.
+- Tests: `tests/v160-receipt-register.test.js`, `tests/php/v160-test.php`.
+
 ## 1.5.0 — 26 Dec 2026 (verified audit of 25 Dec, batch G: 58 mm, samples, methodology)
 
 - **58 mm thermal rolls**: with the Thermal Slip design, a "Thermal roll width" menu (80 mm, as before, or 58 mm) takes the place of the PDF paper size, which that design never used. The 58 mm PDF is 58 mm wide with 48 mm of print, in the same text size as 80 mm (32 characters a line); each item's name has its own line above quantity, price and total, and all text is dark. PNG, JPEG, Ctrl+P and "Receipts for several months" follow the menu. The choice is kept in the existing `rgp-design` key (`thermal-58`), so the privacy and cookie policies are unchanged. Not yet tested on a real printer.

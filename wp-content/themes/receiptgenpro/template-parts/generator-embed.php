@@ -61,6 +61,10 @@
  *
  * v1.5.0 (audit of 25 Dec, batch G): a roll width menu (80 or 58 mm) for the
  * Thermal Slip, and a link to /methodology/ under the discount and taxes.
+ *
+ * v1.6.0 (audit of 25 Dec, last batch): under the download buttons, an
+ * opt-in list of the receipts downloaded on this device, with a CSV
+ * download (off by default, never inside an embed).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -493,6 +497,39 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 				<button type="button" class="rf-btn rf-btn-secondary" id="rf-download-jpg">Download JPEG</button>
 			</div>
 			<p class="rf-privacy-note">🔒 Nothing is uploaded — your receipt is generated entirely in your browser.</p>
+			<?php if ( ! $embed ) : ?>
+				<?php // Outside the form: it is not part of a receipt or of the kept draft. The script fills the list. ?>
+				<div class="rf-register" id="rf-register">
+					<div class="rf-field-check">
+						<label>
+							<input type="checkbox" id="rf-register-on" aria-describedby="rf-register-hint">
+							Keep a list of the receipts I download on this device
+						</label>
+						<p class="rf-field-hint" id="rf-register-hint">For your own records, with a CSV file for Excel or Google Sheets. It keeps each receipt's number, date, type, business and customer name, amounts and payment method in this browser (localStorage). No tax numbers, addresses, items or notes, and nothing is uploaded. Anyone who uses this browser can see the list.</p>
+					</div>
+					<p class="rf-field-hint" id="rf-register-empty" hidden>No receipts yet. The next one you download is added here.</p>
+					<p class="rf-field-hint rf-field-warn" id="rf-register-note" role="status" tabindex="-1" hidden></p>
+					<div id="rf-register-panel" hidden>
+						<div class="rf-register-actions">
+							<button type="button" class="rf-btn rf-btn-secondary" id="rf-register-csv">Download list (CSV)</button>
+							<button type="button" class="rf-forget" id="rf-register-delete">Delete the list</button>
+						</div>
+						<div class="rf-export-check" id="rf-register-ask" role="alert" tabindex="-1" hidden>
+							<p id="rf-register-ask-text"></p>
+							<div class="rf-export-check-actions">
+								<button type="button" class="rf-btn rf-btn-primary" id="rf-register-yes">Remove</button>
+								<button type="button" class="rf-btn rf-btn-secondary" id="rf-register-no">Keep it</button>
+							</div>
+						</div>
+						<details class="rf-register-details">
+							<summary id="rf-register-summary"><span id="rf-register-count"></span></summary>
+							<ul class="rf-register-list" id="rf-register-list"></ul>
+							<button type="button" class="rf-register-more" id="rf-register-more" hidden>Show more</button>
+							<p class="rf-field-hint">A receipt downloaded again is updated, not added twice. Refunds are listed as positive amounts. Clearing this site's data in your browser deletes the list, and Safari can delete it if you don't visit for a week or more, so download the CSV regularly.</p>
+						</details>
+					</div>
+				</div>
+			<?php endif; ?>
 			<div class="rf-checker" id="rf-checker">
 				<label for="rf-purpose" class="rf-checker-label">Check this receipt for</label>
 				<select id="rf-purpose">

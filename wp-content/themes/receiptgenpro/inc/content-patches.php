@@ -442,6 +442,7 @@ function rf_about_never_store_content() {
 <li><strong>A reload doesn't lose your work:</strong> the form, and your logo, are kept in your browser tab's session storage, which is cleared when you close the tab.</li>
 HTML
 	. "\n" . rf_v140_about_profile_item()
+	. "\n" . rf_v160_about_register_item()
 	. "\n" . rf_about_downloads_item() . "\n</ul>\n";
 }
 
@@ -712,6 +713,7 @@ function rf_v137_storage_list() {
 		. "<li><code>rgp-last-receipt-number</code> (localStorage): the number of the last receipt you downloaded, so the next one continues from it.</li>\n"
 		. "<li><code>rgp-form:&lt;page address&gt;</code> (sessionStorage): the form you are filling in, and your logo, so a reload doesn't lose them. It is deleted when you close the tab.</li>\n"
 		. rf_v140_storage_item() . "\n" // 1.4.0; pages patched before get it from rf_v140_patches()
+		. rf_v160_storage_item() . "\n" // 1.6.0; the same, from rf_v160_patches()
 		. '</ul>';
 }
 
@@ -1296,6 +1298,115 @@ function rf_migrate_v146_content() {
 		kses_init_filters();
 	}
 	update_option( 'rf_migration_v146', array( 'done' => gmdate( 'c' ), 'log' => $state['log'] ), true );
+	do_action( 'litespeed_purge_all' );
+}
+
+/**
+ * Theme 1.6.0: the opt-in receipt register in localStorage
+ * (rgp-receipt-register, assets/js/receipt-generator.js), listed with the
+ * other storage keys in the privacy and cookie policies.
+ */
+function rf_v160_storage_item() {
+	return '<li><code>rgp-receipt-register</code> (localStorage, only if you tick "Keep a list of the receipts I download on this device"): for each receipt you download while the box is ticked, its number, date and type, your business name, the customer\'s name, the currency, amounts and payment method, and the day it was added. It holds no tax numbers, addresses, items or notes. It stays on your device until you click "Delete the list" or clear this site\'s data in your browser (unticking the box only stops new entries), and it is never uploaded. The CSV file is made in your browser.</li>';
+}
+
+/** The About Us line on the same list ("What We Never Store"). */
+function rf_v160_about_register_item() {
+	return '<li><strong>A list of your receipts is up to you:</strong> only if you tick "Keep a list of the receipts I download on this device" are their numbers, dates, names, amounts and payment methods kept in this browser\'s localStorage, so you can download them as a CSV file. "Delete the list" removes them. They are never uploaded.</li>';
+}
+
+/**
+ * Database text of theme 1.6.0. Every 'find' was copied from the live REST
+ * content on 25 Dec 2026 (tests/php/fixtures/v160/).
+ *
+ * @param string $today Date for the policies' "Last updated" line.
+ * @return array slug => array( 'type' => post type, 'patches' => list )
+ */
+function rf_v160_patches( $today = '' ) {
+	$today  = $today ? $today : date_i18n( 'F j, Y' );
+	$policy = array(
+		'type'    => 'page',
+		'patches' => array(
+			array(
+				'label'   => 'last updated',
+				'regex'   => true,
+				'find'    => '#<p><em>Last updated:[^<]*</em></p>#',
+				'replace' => '<p><em>Last updated: ' . $today . '.</em></p>',
+				'unless'  => 'rgp-receipt-register',
+			),
+			rf_v137_insert_after( 'rgp-receipt-register in the storage list', rf_v140_storage_item(), rf_v160_storage_item(), 'rgp-receipt-register' ),
+		),
+	);
+
+	return array(
+		'privacy-policy' => $policy,
+		'cookie-policy'  => $policy,
+		'about-us'       => array(
+			'type'    => 'page',
+			'patches' => array(
+				rf_v137_insert_after( 'the list of receipts', rf_v140_about_profile_item(), rf_v160_about_register_item(), 'A list of your receipts is up to you' ),
+			),
+		),
+	);
+}
+
+/**
+ * One-time migration of theme 1.6.0, run from inc/setup-tasks.php like the
+ * 1.4.6 one: through wp_update_post() (each page keeps a revision), each
+ * finished slug recorded in rf_migration_v160, so it never runs twice.
+ */
+function rf_migration_v160_done() {
+	$state = get_option( 'rf_migration_v160' );
+	return is_array( $state ) && ! empty( $state['done'] );
+}
+
+function rf_migrate_v160_content() {
+	if ( rf_migration_v160_done() || wp_installing() ) {
+		return;
+	}
+	$state = get_option( 'rf_migration_v160' );
+	if ( is_array( $state ) ) {
+		if ( isset( $state['started'] ) && time() - strtotime( $state['started'] ) < 10 * MINUTE_IN_SECONDS ) {
+			return; // another run is still going
+		}
+		$state['started'] = gmdate( 'c' );
+		update_option( 'rf_migration_v160', $state, true );
+	} else {
+		$state = array( 'started' => gmdate( 'c' ), 'slugs' => array(), 'log' => array() );
+		if ( ! add_option( 'rf_migration_v160', $state, '', true ) ) {
+			return;
+		}
+	}
+	$state += array( 'slugs' => array(), 'log' => array() );
+
+	$kses = (bool) has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+	kses_remove_filters();
+
+	foreach ( rf_v160_patches() as $slug => $page ) {
+		if ( in_array( $slug, $state['slugs'], true ) ) {
+			continue;
+		}
+		$found = get_posts( array( 'name' => $slug, 'post_type' => $page['type'], 'post_status' => 'publish', 'numberposts' => 1 ) );
+		if ( ! $found ) {
+			$state['log'][] = "/$slug/: not found";
+		} else {
+			$content = $found[0]->post_content;
+			foreach ( $page['patches'] as $patch ) {
+				list( $content, $status ) = rf_fixes_apply_patch( $content, $patch );
+				$state['log'][]           = "/$slug/: {$patch['label']}: $status";
+			}
+			if ( $content !== $found[0]->post_content ) {
+				wp_update_post( array( 'ID' => $found[0]->ID, 'post_content' => wp_slash( $content ) ) );
+			}
+		}
+		$state['slugs'][] = $slug;
+		update_option( 'rf_migration_v160', $state, true );
+	}
+
+	if ( $kses ) {
+		kses_init_filters();
+	}
+	update_option( 'rf_migration_v160', array( 'done' => gmdate( 'c' ), 'log' => $state['log'] ), true );
 	do_action( 'litespeed_purge_all' );
 }
 

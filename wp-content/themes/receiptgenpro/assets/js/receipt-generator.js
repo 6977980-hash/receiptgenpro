@@ -109,6 +109,11 @@
  *
  * v1.5.0 (verified audit of 25 Dec, batch G): the Thermal Slip comes in
  * two roll widths, 80 mm and 58 mm (a menu shown with that design).
+ *
+ * v1.6.0 (verified audit of 25 Dec, last batch): "Keep a list of the
+ * receipts I download on this device" (opt-in; localStorage
+ * rgp-receipt-register), with a CSV download, removal of one receipt or
+ * the whole list, and nothing of it in an embed.
  */
 ( function () {
 	'use strict';
@@ -310,6 +315,93 @@
 	// "1000" read as "0001", so they never reach the receipt.
 	function stripBidi( str ) {
 		return String( str === undefined || str === null ? '' : str ).replace( /[‪-‮⁦-⁩]/g, '' );
+	}
+
+	// ---- Receipt register (opt-in) ------------------------------------------
+	// localStorage holds { v: 1, on, rows }. A row is one downloaded receipt:
+	// text fields plus amounts in the currency's minor unit (`dp` decimals);
+	// null is an amount the receipt doesn't print. No tax numbers,
+	// addresses, items or notes.
+	var REGISTER_MAX  = 5000; // rows, about 2 MB; the browser allows about 5 MB for the site
+	var REGISTER_TEXT = [ 'number', 'date', 'doc', 'business', 'client', 'currency', 'method', 'added' ];
+	var REGISTER_SUMS = [ 'subtotal', 'discount', 'tax', 'tip', 'total', 'paid', 'due' ];
+
+	// The register in a stored string; an empty one that is off when there is
+	// none or it can't be read. Rows are checked, so an edited or damaged
+	// entry can't break the page.
+	function parseRegister( text ) {
+		var data = null;
+		try {
+			data = JSON.parse( text || 'null' );
+		} catch ( e ) {}
+		if ( ! data || data.v !== 1 || ! Array.isArray( data.rows ) ) {
+			return { v: 1, on: false, rows: [] };
+		}
+		return {
+			v: 1,
+			on: data.on === true,
+			rows: data.rows.filter( function ( row ) {
+				return row && typeof row === 'object';
+			} ).map( function ( row ) {
+				var clean = { dp: row.dp === 0 || row.dp === 3 ? row.dp : 2, inclusive: row.inclusive === true };
+				REGISTER_TEXT.forEach( function ( key ) {
+					clean[ key ] = typeof row[ key ] === 'string' ? row[ key ] : '';
+				} );
+				REGISTER_SUMS.forEach( function ( key ) {
+					clean[ key ] = typeof row[ key ] === 'number' && isFinite( row[ key ] ) ? row[ key ] : null;
+				} );
+				return clean;
+			} )
+		};
+	}
+
+	// The same receipt again (another format, or a corrected amount): its
+	// number, document, seller, customer and date are the same.
+	function sameRegisterRow( a, b ) {
+		return [ 'number', 'doc', 'business', 'client', 'date' ].every( function ( key ) {
+			return a[ key ] === b[ key ];
+		} );
+	}
+
+	// `rows` with `added` put in: a receipt already there is updated in its
+	// place, a new one goes to the end. null when there is no room.
+	function mergeRegister( rows, added ) {
+		var out = rows.slice();
+		added.forEach( function ( row ) {
+			for ( var i = out.length - 1; i >= 0; i-- ) {
+				if ( sameRegisterRow( out[ i ], row ) ) {
+					out[ i ] = Object.assign( {}, row, { added: out[ i ].added } );
+					return;
+				}
+			}
+			out.push( row );
+		} );
+		return out.length > REGISTER_MAX && out.length > rows.length ? null : out;
+	}
+
+	// One CSV cell. A spreadsheet runs text that starts with = + - or @ as a
+	// formula, so a name like that gets an apostrophe in front.
+	function csvCell( value ) {
+		var v = stripBidi( value );
+		if ( /^\s*[=+\-@]/.test( v ) || /^[\t\r\n]/.test( v ) ) {
+			v = '\'' + v;
+		}
+		return /[",\r\n]/.test( v ) || v !== v.trim() ? '"' + v.replace( /"/g, '""' ) + '"' : v;
+	}
+
+	// The register as CSV: plain amounts (1234.50) and ISO dates, with a
+	// byte order mark so Excel reads names in any script.
+	function registerCsv( rows ) {
+		var lines = [ [ 'Receipt number', 'Receipt date', 'Document', 'From', 'Customer', 'Currency', 'Subtotal', 'Discount', 'Tax', 'Tax included in prices', 'Tip', 'Total', 'Amount paid', 'Balance due', 'Payment method', 'Added on' ] ];
+		rows.forEach( function ( r ) {
+			var sum = function ( key ) {
+				return r[ key ] === null ? '' : ( r[ key ] / minorFactor( r.dp ) ).toFixed( r.dp );
+			};
+			lines.push( [ r.number, r.date, r.doc, r.business, r.client, r.currency, sum( 'subtotal' ), sum( 'discount' ), sum( 'tax' ), r.tax ? ( r.inclusive ? 'Yes' : 'No' ) : '', sum( 'tip' ), sum( 'total' ), sum( 'paid' ), sum( 'due' ), r.method, r.added ].map( csvCell ) );
+		} );
+		return '\uFEFF' + lines.map( function ( line ) {
+			return line.join( ',' );
+		} ).join( '\r\n' ) + '\r\n';
 	}
 
 	// Splits a receipt number into { pre, digits, post } around its counter:
@@ -1223,6 +1315,10 @@
 			wrapDesign: wrapDesign,
 			slipSize: slipSize,
 			parseDesign: parseDesign,
+			REGISTER_MAX: REGISTER_MAX,
+			parseRegister: parseRegister,
+			mergeRegister: mergeRegister,
+			registerCsv: registerCsv,
 			isLogoDataUrl: isLogoDataUrl,
 			esc: esc
 		};
@@ -2549,6 +2645,9 @@
 		// { month, date, number, rent }; null otherwise.
 		var monthJob = null;
 
+		// The receipt drawn last, as a row for the receipt register.
+		var registerRow = null;
+
 		// An extra field's value as printed; dates in `fmt` ('iso' for the QR).
 		// The rent month is the job's month while a month is drawn.
 		function formatExtra( el, fmt ) {
@@ -3241,6 +3340,25 @@
 			if ( logoRemove ) {
 				logoRemove.style.display = state.logoDataUrl ? '' : 'none';
 			}
+			registerRow = {
+				number: number,
+				date: isoDate,
+				doc: title,
+				business: clip( document.getElementById( 'rf-business-name' ).value.trim(), 200 ),
+				client: clip( client, 200 ),
+				currency: currency,
+				dp: dp,
+				subtotal: subtotalCents,
+				discount: calc.discountCents,
+				tax: calc.taxCents[0] + calc.taxCents[1],
+				inclusive: inclusive,
+				tip: tipCents,
+				total: totalCents,
+				paid: paid === null ? null : toMinor( paid, dp ),
+				due: paid === null ? null : Math.max( 0, totalCents - toMinor( paid, dp ) ),
+				method: cfg.refund ? fieldValue( 'rf-x-refund_method' ) : ( showPay ? payMethod : '' ),
+				added: todayLocal()
+			};
 			if ( job ) {
 				return; // a page of the several-months PDF: the form is unchanged
 			}
@@ -3403,10 +3521,12 @@
 					var number = ( numberInput ? numberInput.value.trim() : '' ) || '1001';
 					var giveBack = claimNumber( number );
 					exporting++;
+					var row = registerRow; // typing may go on while the file is made
 					return renderCanvas()
 						.then( cb )
 						.then( function () {
 							rememberNumber( number );
+							addToRegister( [ row ] );
 						} )
 						.catch( function ( err ) {
 							giveBack();
@@ -3427,6 +3547,184 @@
 					btn.removeAttribute( 'aria-disabled' );
 					btn.textContent = original;
 				} );
+		}
+
+		// ---- Receipt register (opt-in) -----------------------------------------
+		// A list of the receipts downloaded here, kept in localStorage only
+		// while the visitor's box is ticked; nothing is uploaded. The box is
+		// not in an embed, so there the key is never read or written. No
+		// copy is kept in memory: every change reads the key first, so a
+		// list deleted in another tab stays deleted.
+		var REGISTER_KEY   = 'rgp-receipt-register';
+		var REGISTER_PAGE  = 20; // receipts shown at first, and per "Show more"
+		var registerBox    = document.getElementById( 'rf-register-on' );
+		var registerNote   = document.getElementById( 'rf-register-note' );
+		var registerList   = document.getElementById( 'rf-register-list' );
+		var registerAsk    = document.getElementById( 'rf-register-ask' );
+		var registerShown  = REGISTER_PAGE;
+		var registerAction = null; // what the "Remove" question does
+
+		function readRegister() {
+			try {
+				return parseRegister( window.localStorage.getItem( REGISTER_KEY ) );
+			} catch ( e ) {
+				return parseRegister( '' );
+			}
+		}
+
+		// Off with no receipts leaves nothing behind. False when the browser
+		// refuses (private mode, or its storage is full).
+		function writeRegister( data ) {
+			try {
+				if ( data.on || data.rows.length ) {
+					window.localStorage.setItem( REGISTER_KEY, JSON.stringify( data ) );
+				} else {
+					window.localStorage.removeItem( REGISTER_KEY );
+				}
+				return true;
+			} catch ( e ) {
+				return false;
+			}
+		}
+
+		function registerSay( text ) {
+			registerNote.textContent = text;
+			registerNote.hidden = ! text;
+		}
+
+		function closeRegisterAsk() {
+			registerAsk.hidden = true;
+			registerAction = null;
+		}
+
+		// Draws the list, newest first. Text only, never HTML: names come
+		// from storage.
+		function showRegister() {
+			if ( ! registerBox ) {
+				return;
+			}
+			var data = readRegister();
+			var count = data.rows.length;
+			registerBox.checked = data.on;
+			document.getElementById( 'rf-register-panel' ).hidden = ! count;
+			document.getElementById( 'rf-register-empty' ).hidden = ! data.on || count > 0;
+			document.getElementById( 'rf-register-count' ).textContent = 'Your list: ' + count + ( count === 1 ? ' receipt' : ' receipts' );
+			registerList.textContent = '';
+			data.rows.slice( -registerShown ).reverse().forEach( function ( row ) {
+				var li = document.createElement( 'li' );
+				var text = document.createElement( 'span' );
+				var first = document.createElement( 'strong' );
+				var second = document.createElement( 'span' );
+				var btn = document.createElement( 'button' );
+				first.textContent = stripBidi( row.number + ' · ' + ( row.currency ? row.currency + ' ' : '' ) + formatAmount( row.total || 0, row.currency, row.dp ) );
+				second.textContent = stripBidi( [ row.date ? formatDate( row.date, 'long' ) : '', row.client, row.doc ].filter( Boolean ).join( ' · ' ) );
+				btn.type = 'button';
+				btn.className = 'rf-forget';
+				btn.textContent = 'Remove';
+				btn.setAttribute( 'aria-label', 'Remove receipt ' + stripBidi( row.number ) + ' from the list' );
+				btn.addEventListener( 'click', function () {
+					askRegister( 'Remove receipt ' + stripBidi( row.number ) + ' from the list?', 'Remove', function () {
+						var now = readRegister();
+						var target = JSON.stringify( row );
+						var at = now.rows.map( function ( r ) {
+							return JSON.stringify( r );
+						} ).lastIndexOf( target );
+						if ( at !== -1 ) {
+							now.rows.splice( at, 1 );
+						}
+						return writeRegister( now ) ? 'Receipt ' + stripBidi( row.number ) + ' was removed from the list.' : '';
+					} );
+				} );
+				text.appendChild( first );
+				text.appendChild( second );
+				li.appendChild( text );
+				li.appendChild( btn );
+				registerList.appendChild( li );
+			} );
+			document.getElementById( 'rf-register-more' ).hidden = count <= registerShown;
+		}
+
+		// Asks before anything is removed. `action` returns what to say
+		// afterwards, '' when the browser refused.
+		function askRegister( question, yes, action ) {
+			document.getElementById( 'rf-register-ask-text' ).textContent = question;
+			document.getElementById( 'rf-register-yes' ).textContent = yes;
+			registerAction = action;
+			registerAsk.hidden = false;
+			registerAsk.focus();
+		}
+
+		// After a download. `rows` come from renderReceipt(). The download
+		// itself is done, so a full storage only shows a note.
+		function addToRegister( rows ) {
+			if ( ! registerBox ) {
+				return;
+			}
+			var data = readRegister();
+			if ( ! data.on ) {
+				return;
+			}
+			var merged = mergeRegister( data.rows, rows );
+			if ( ! merged ) {
+				registerSay( 'The list is full (' + REGISTER_MAX + ' receipts), so this download was not added. Download the CSV, then delete the list to start a new one.' );
+				return;
+			}
+			data.rows = merged;
+			registerSay( writeRegister( data ) ? '' : 'This browser\'s storage is full, so this download was not added to the list. Download the CSV, then delete the list to start a new one.' );
+			showRegister();
+		}
+
+		if ( registerBox ) {
+			registerBox.addEventListener( 'change', function () {
+				var data = readRegister();
+				data.on = registerBox.checked;
+				var saved = writeRegister( data );
+				registerSay( ! saved ? 'This browser doesn\'t allow saving here (private mode, or its storage is full), so no list can be kept.' :
+					( ! data.on && data.rows.length ? 'New downloads are no longer added. The receipts below stay until you delete the list.' : '' ) );
+				showRegister();
+			} );
+			document.getElementById( 'rf-register-csv' ).addEventListener( 'click', function () {
+				var url = window.URL.createObjectURL( new Blob( [ registerCsv( readRegister().rows ) ], { type: 'text/csv;charset=utf-8' } ) );
+				download( url, 'receipt-register-' + todayLocal() + '.csv' );
+				setTimeout( function () {
+					window.URL.revokeObjectURL( url );
+				}, 60000 );
+			} );
+			document.getElementById( 'rf-register-more' ).addEventListener( 'click', function () {
+				var next = registerShown;
+				registerShown += REGISTER_PAGE;
+				showRegister();
+				// The button may be gone now, so go to the first new receipt.
+				var btn = registerList.querySelectorAll( 'button' )[ next ];
+				if ( btn ) {
+					btn.focus();
+				}
+			} );
+			document.getElementById( 'rf-register-delete' ).addEventListener( 'click', function () {
+				askRegister( 'Delete the whole list from this device? This can\'t be undone. Files you have downloaded are not affected.', 'Delete the list', function () {
+					return writeRegister( { v: 1, on: false, rows: [] } ) ? 'The list was deleted, and new downloads are not added.' : '';
+				} );
+			} );
+			document.getElementById( 'rf-register-yes' ).addEventListener( 'click', function () {
+				var said = registerAction ? registerAction() : '';
+				closeRegisterAsk();
+				showRegister();
+				registerSay( said || 'This browser didn\'t allow the change. Try clearing this site\'s data in the browser\'s settings.' );
+				registerNote.focus();
+			} );
+			document.getElementById( 'rf-register-no' ).addEventListener( 'click', function () {
+				closeRegisterAsk();
+				document.getElementById( 'rf-register-summary' ).focus();
+			} );
+			// Another tab added, removed or deleted something.
+			window.addEventListener( 'storage', function ( e ) {
+				if ( e.key === REGISTER_KEY || e.key === null ) {
+					closeRegisterAsk();
+					showRegister();
+				}
+			} );
+			window.addEventListener( 'pageshow', showRegister );
+			showRegister();
 		}
 
 		// receipt-<number>.<ext>, keeping only filename-safe characters.
@@ -3633,6 +3931,7 @@
 			btn.setAttribute( 'aria-disabled', 'true' );
 			btn.textContent = 'Preparing…';
 			var numbers = [];
+			var rows = []; // for the receipt register
 			var giveBack = null; // set once the numbers are taken
 			var day = fieldValue( 'rf-months-day' );
 			var pdf = null;
@@ -3656,6 +3955,7 @@
 				qrForce = true;
 				renderReceipt();
 				qrForce = false;
+				rows.push( registerRow );
 				return renderCanvas().then( function ( canvas ) {
 					if ( ! pdf ) {
 						pdf = createPdf( canvas );
@@ -3685,6 +3985,7 @@
 					}
 					exporting--;
 					usedNumber = null;
+					addToRegister( rows );
 					say( 'Downloaded ' + months.length + ' receipts in one PDF, numbers ' + numbers[0] + ' to ' + last + '.' );
 				} );
 			}, function () {
