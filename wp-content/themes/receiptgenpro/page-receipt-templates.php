@@ -105,6 +105,7 @@ $rf_groups = array(
 				<li><a href="<?php echo esc_url( home_url( '/verify-receipt/' ) ); ?>">Verify a receipt</a>: scan the QR code on a receipt to read the details stored in it.</li>
 				<li><a href="<?php echo esc_url( home_url( '/rent-receipt-laws/' ) ); ?>">Rent receipt laws by state</a>: when a US landlord must give a receipt.</li>
 				<li><a href="<?php echo esc_url( home_url( '/receipt-generator-widget/' ) ); ?>">Receipt generator widget</a>: put any template on your own website.</li>
+				<li><a href="<?php echo esc_url( home_url( '/methodology/' ) ); ?>">How your receipt is calculated</a>: rounding, the order of discount, tax and tip, and the limits.</li>
 			</ul>
 		</section>
 

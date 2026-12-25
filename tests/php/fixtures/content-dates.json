@@ -4,8 +4,8 @@
         "hash": "46b01722a199"
     },
     "receipt-templates": {
-        "date": "2026-10-25",
-        "hash": "1e2a33a69828"
+        "date": "2026-12-25",
+        "hash": "c622ee8774e8"
     },
     "verify-receipt": {
         "date": "2026-10-20",
@@ -15,81 +15,85 @@
         "date": "2026-12-25",
         "hash": "d746f488d222"
     },
+    "methodology": {
+        "date": "2026-12-25",
+        "hash": "44207a31d2c1"
+    },
     "receipt-requirements": {
         "date": "2026-12-25",
         "hash": "ae295e30e135"
     },
     "rent-receipt": {
-        "date": "2026-10-25",
-        "hash": "cf6b08de22e1"
+        "date": "2026-12-25",
+        "hash": "58f4f1fd9072"
     },
     "hotel-receipt": {
         "date": "2026-12-25",
-        "hash": "f20ec0997233"
+        "hash": "df205e56fc6f"
     },
     "restaurant-receipt": {
-        "date": "2026-11-01",
-        "hash": "e1013866bcf6"
+        "date": "2026-12-25",
+        "hash": "e1224cb21585"
     },
     "cash-receipt": {
-        "date": "2026-11-01",
-        "hash": "b8a1bf4cb50f"
+        "date": "2026-12-25",
+        "hash": "ea488f902d40"
     },
     "freelance-receipt": {
-        "date": "2026-10-14",
-        "hash": "875788720a2c"
+        "date": "2026-12-25",
+        "hash": "7ddeb81bfc92"
     },
     "mechanic-receipt": {
-        "date": "2026-11-01",
-        "hash": "5cf5b403baf9"
+        "date": "2026-12-25",
+        "hash": "8c21d6543b0e"
     },
     "cleaning-receipt": {
-        "date": "2026-11-01",
-        "hash": "73528e7ad281"
+        "date": "2026-12-25",
+        "hash": "784db6d411c8"
     },
     "donation-receipt": {
-        "date": "2026-10-25",
-        "hash": "8c932cfba938"
+        "date": "2026-12-25",
+        "hash": "810a940bfafd"
     },
     "taxi-receipt": {
-        "date": "2026-11-01",
-        "hash": "98f0e521daf4"
+        "date": "2026-12-25",
+        "hash": "dcca73112558"
     },
     "childcare-receipt": {
-        "date": "",
-        "hash": "3a1a7d4212e9"
+        "date": "2026-12-25",
+        "hash": "c84479941666"
     },
     "hardware-store-receipt": {
-        "date": "",
-        "hash": "09d72c9549e3"
+        "date": "2026-12-25",
+        "hash": "b9d01ed6b229"
     },
     "salon-spa-receipt": {
-        "date": "",
-        "hash": "68095d4ec2ee"
+        "date": "2026-12-25",
+        "hash": "b6e7082eff53"
     },
     "construction-receipt": {
-        "date": "2026-11-01",
-        "hash": "fd8a94efb30c"
+        "date": "2026-12-25",
+        "hash": "d1738d32084f"
     },
     "hra-rent-receipt": {
-        "date": "2026-10-25",
-        "hash": "e558f30947e9"
+        "date": "2026-12-25",
+        "hash": "598338fcb1e9"
     },
     "payment-receipt": {
-        "date": "2026-11-01",
-        "hash": "0de6e32763aa"
+        "date": "2026-12-25",
+        "hash": "a8acd017213f"
     },
     "deposit-receipt": {
-        "date": "",
-        "hash": "a96762b5b4bb"
+        "date": "2026-12-25",
+        "hash": "0976d5b92f91"
     },
     "refund-receipt": {
-        "date": "",
-        "hash": "bb409cedf665"
+        "date": "2026-12-25",
+        "hash": "4d8f8641d8fe"
     },
     "missing-receipt-form": {
-        "date": "2026-11-01",
-        "hash": "364be66a8866"
+        "date": "2026-12-25",
+        "hash": "4a27b86e41dd"
     },
     "rent-receipt-laws/california": {
         "date": "",

@@ -50,6 +50,7 @@ while ( have_posts() ) :
 		<div class="rf-container rf-category-body-grid">
 
 			<div class="rf-category-content">
+				<?php echo rf_sample_receipt_html( get_post_field( 'post_name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in inc/sample-receipts.php. ?>
 				<?php the_content(); ?>
 				<?php echo rf_v144_category_extras_html( get_post_field( 'post_name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from theme strings, escaped in inc/search-opportunities.php. ?>
 			</div>

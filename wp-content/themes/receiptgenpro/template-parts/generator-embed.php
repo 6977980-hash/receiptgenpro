@@ -58,6 +58,9 @@
  *
  * v1.4.9 (audit of 25 Dec, batch D): a template field with 'same_as' (Hotel
  * Address, EIN…) replaces the same field under "Business details".
+ *
+ * v1.5.0 (audit of 25 Dec, batch G): a roll width menu (80 or 58 mm) for the
+ * Thermal Slip, and a link to /methodology/ under the discount and taxes.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -350,7 +353,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 						<input type="number" id="rf-tax2-rate" value="0" min="0" max="100" step="0.01">
 					</div>
 				</div>
-				<p class="rf-field-hint">The discount comes off the subtotal before tax, and both taxes are charged on (or, with prices that include tax, worked out of) the discounted amount.</p>
+				<p class="rf-field-hint">The discount comes off the subtotal before tax, and both taxes are charged on (or, with prices that include tax, worked out of) the discounted amount. <a href="<?php echo esc_url( home_url( '/methodology/' ) ); ?>">How the totals are worked out</a></p>
 			</details>
 			<?php endif; ?>
 
@@ -466,7 +469,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 				</div>
 			</div>
 			<?php // v1.3.9: kept with the form in sessionStorage; "Automatic" is Letter for USD and CAD, A4 for the rest. ?>
-			<div class="rf-paper-size">
+			<div class="rf-paper-size" id="rf-paper-box">
 				<label for="rf-paper-size">PDF paper size</label>
 				<select id="rf-paper-size" aria-describedby="rf-paper-size-hint">
 					<option value="">Automatic (by currency)</option>
@@ -474,6 +477,15 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 					<option value="a4">A4</option>
 				</select>
 				<p class="rf-field-hint" id="rf-paper-size-hint">Automatic is US Letter for USD and CAD, A4 for other currencies.</p>
+			</div>
+			<?php // v1.5.0: takes the paper size's place with the Thermal Slip design; kept with the design. ?>
+			<div class="rf-paper-size" id="rf-slip-box" hidden>
+				<label for="rf-slip-size">Thermal roll width</label>
+				<select id="rf-slip-size" aria-describedby="rf-slip-size-hint">
+					<option value="80">80 mm (3 1/8 in)</option>
+					<option value="58">58 mm (2 1/4 in)</option>
+				</select>
+				<p class="rf-field-hint" id="rf-slip-size-hint">Pick the roll your printer takes. When you print the PDF, choose the same paper width and "Actual size" (100%).</p>
 			</div>
 			<div class="rf-preview-actions">
 				<button type="button" class="rf-btn rf-btn-primary" id="rf-download-pdf">Download PDF</button>

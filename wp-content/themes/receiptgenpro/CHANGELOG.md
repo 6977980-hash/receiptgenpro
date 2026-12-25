@@ -1,5 +1,13 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.5.0 — 26 Dec 2026 (verified audit of 25 Dec, batch G: 58 mm, samples, methodology)
+
+- **58 mm thermal rolls**: with the Thermal Slip design, a "Thermal roll width" menu (80 mm, as before, or 58 mm) takes the place of the PDF paper size, which that design never used. The 58 mm PDF is 58 mm wide with 48 mm of print, in the same text size as 80 mm (32 characters a line); each item's name has its own line above quantity, price and total, and all text is dark. PNG, JPEG, Ctrl+P and "Receipts for several months" follow the menu. The choice is kept in the existing `rgp-design` key (`thermal-58`), so the privacy and cookie policies are unchanged. Not yet tested on a real printer.
+- **Sample receipts**: each of the 18 template pages shows one finished receipt, made with the generator from invented details, with SAMPLE written across it (`inc/sample-receipts.php`, `assets/img/samples/`, drawn by `tools/make-sample-receipts.js` in the repository).
+- **`/methodology/`**: a short page on the order of discount, tax and tip, rounding, tax-inclusive prices and the limits, with worked examples. Linked from the footer, `/receipt-templates/`, llms.txt and the discount and tax options.
+- Dates in `inc/content-dates.php` moved for the 18 template pages and `/receipt-templates/`.
+- Tests: `tests/v150-batch-g.test.js`, `tests/php/v150-test.php`.
+
 ## 1.4.10 — 26 Dec 2026 (verified audit of 25 Dec, batch E: PDF page and sitemap dates)
 
 - **No more near-empty last PDF page** (N4): a receipt up to 9% longer than its Letter or A4 page is made slightly smaller and centered, instead of leaving only the Formal design's border, or the "Generated with" line, on another page. The same holds for the last page of a long receipt. Longer receipts still split between rows, and the thermal slip, PNG and JPEG are unchanged.

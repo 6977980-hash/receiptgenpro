@@ -31,6 +31,10 @@ node --test tests/*.test.js     # Node 22, as in CI
 for f in tests/php/*-test.php; do php "$f"; done
 ```
 
+The SAMPLE pictures on the receipt pages are drawn by
+`node tools/make-sample-receipts.js` (needs Playwright) from
+`tools/sample-receipts-data.js`; run it after changing a design or a form.
+
 ## Layout
 
 ```
