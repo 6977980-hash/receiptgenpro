@@ -25,6 +25,14 @@
  *   payment        Default payment method.
  *   extra          Array of extra fields: id, label, type (text|date|
  *                  datetime-local|number|textarea|select), ph, options.
+ *                  same_as (v1.4.9): the field holds the same fact as one under
+ *                  "Business details", which is hidden while this one is on
+ *                  the form, so it prints once: 'address', 'tax_id' (any tax
+ *                  number type), 'ein' (a VAT No., ABN… stays a separate
+ *                  number) or 'private_tax_id' (as 'ein', but never saved
+ *                  with the business details, as it may be an SSN). A
+ *                  property, service, project or trip address is a
+ *                  different fact and has no same_as.
  *   tip            true → adds a Tip / Gratuity amount field.
  *   paid           true → adds Amount Paid + automatic Balance Due.
  *   words          true → prints the total in words ("One hundred…").
@@ -130,7 +138,7 @@ function rf_receipt_categories() {
 					array( 'id' => 'room', 'label' => 'Room Number / Type', 'type' => 'text', 'ph' => 'e.g. 204 — Deluxe Double' ),
 					array( 'id' => 'checkin', 'label' => 'Check-in', 'type' => 'date' ),
 					array( 'id' => 'checkout', 'label' => 'Check-out', 'type' => 'date' ),
-					array( 'id' => 'hotel_address', 'label' => 'Hotel Address', 'type' => 'text', 'ph' => 'e.g. 12 Marine Drive, Brighton' ),
+					array( 'id' => 'hotel_address', 'label' => 'Hotel Address', 'type' => 'text', 'same_as' => 'address', 'ph' => 'e.g. 12 Marine Drive, Brighton' ),
 				),
 				'paid'           => true, // v1.4.8 (M4): the page promises the balance of a folio
 			),
@@ -163,7 +171,7 @@ function rf_receipt_categories() {
 					array( 'id' => 'table', 'label' => 'Table No.', 'type' => 'text', 'ph' => 'e.g. 7' ),
 					array( 'id' => 'server', 'label' => 'Server', 'type' => 'text', 'ph' => 'e.g. Daniel' ),
 					array( 'id' => 'time', 'label' => 'Time', 'type' => 'time' ),
-					array( 'id' => 'restaurant_address', 'label' => 'Restaurant Address', 'type' => 'text', 'ph' => 'e.g. 5 Harbour Street, Leeds' ),
+					array( 'id' => 'restaurant_address', 'label' => 'Restaurant Address', 'type' => 'text', 'same_as' => 'address', 'ph' => 'e.g. 5 Harbour Street, Leeds' ),
 				),
 				'tip'            => true,
 			),
@@ -223,7 +231,7 @@ function rf_receipt_categories() {
 				'extra'          => array(
 					array( 'id' => 'project', 'label' => 'Project Name', 'type' => 'text', 'ph' => 'e.g. Website redesign' ),
 					array( 'id' => 'invoice_ref', 'label' => 'Invoice Reference', 'type' => 'text', 'ph' => 'e.g. INV-' . $y . '-014' ),
-					array( 'id' => 'tax_id', 'label' => 'Your Tax ID (optional)', 'type' => 'text', 'ph' => 'e.g. NTN / EIN / VAT number' ),
+					array( 'id' => 'tax_id', 'label' => 'Your Tax ID (optional)', 'type' => 'text', 'same_as' => 'tax_id', 'ph' => 'e.g. NTN / EIN / VAT number' ),
 				),
 				'paid'           => true,
 			),
@@ -315,7 +323,7 @@ function rf_receipt_categories() {
 				'notes_ph'       => 'e.g. Thank you for supporting our mission.',
 				'payment'        => 'Online Payment',
 				'extra'          => array(
-					array( 'id' => 'ein', 'label' => 'EIN / Charity Registration No.', 'type' => 'text', 'ph' => 'e.g. 12-3456789' ),
+					array( 'id' => 'ein', 'label' => 'EIN / Charity Registration No.', 'type' => 'text', 'same_as' => 'ein', 'ph' => 'e.g. 12-3456789' ),
 					array( 'id' => 'status', 'label' => 'Tax Status', 'type' => 'text', 'ph' => 'e.g. 501(c)(3) tax-exempt organization' ),
 					array( 'id' => 'gift_type', 'label' => 'Gift Type', 'type' => 'select', 'options' => array( 'Cash / cheque / card', 'In-kind (non-cash)' ) ),
 					array( 'id' => 'qpq_desc', 'label' => 'Goods or services given in return (if any)', 'type' => 'text', 'ph' => 'e.g. Gala dinner ticket' ),
@@ -397,8 +405,8 @@ function rf_receipt_categories() {
 				'notes_ph'       => 'e.g. Thank you!',
 				'payment'        => 'Bank Transfer',
 				'extra'          => array(
-					array( 'id' => 'provider_tax_id', 'label' => 'Provider Tax ID / SSN / EIN', 'type' => 'text', 'ph' => 'e.g. 12-3456789' ),
-					array( 'id' => 'provider_address', 'label' => 'Provider Address', 'type' => 'text', 'ph' => 'e.g. 10 Park Lane' ),
+					array( 'id' => 'provider_tax_id', 'label' => 'Provider Tax ID / SSN / EIN', 'type' => 'text', 'same_as' => 'private_tax_id', 'ph' => 'e.g. 12-3456789' ),
+					array( 'id' => 'provider_address', 'label' => 'Provider Address', 'type' => 'text', 'same_as' => 'address', 'ph' => 'e.g. 10 Park Lane' ),
 					array( 'id' => 'child', 'label' => 'Child Name', 'type' => 'text', 'ph' => 'e.g. Mia Chen' ),
 					array( 'id' => 'care_from', 'label' => 'Care Period From', 'type' => 'date' ),
 					array( 'id' => 'care_to', 'label' => 'Care Period To', 'type' => 'date' ),
@@ -430,7 +438,7 @@ function rf_receipt_categories() {
 				'notes_ph'       => 'e.g. Returns accepted within 30 days with receipt.',
 				'payment'        => 'Card',
 				'extra'          => array(
-					array( 'id' => 'store_address', 'label' => 'Store Address', 'type' => 'text', 'ph' => 'e.g. 77 Main Street' ),
+					array( 'id' => 'store_address', 'label' => 'Store Address', 'type' => 'text', 'same_as' => 'address', 'ph' => 'e.g. 77 Main Street' ),
 					array( 'id' => 'cashier', 'label' => 'Cashier', 'type' => 'text', 'ph' => 'e.g. Tom' ),
 				),
 			),
@@ -525,7 +533,7 @@ function rf_receipt_categories() {
 					array( 'id' => 'property', 'label' => 'Rented Property Address', 'type' => 'text', 'ph' => 'e.g. Flat 302, Green Towers, Pune' ),
 					array( 'id' => 'rent_month', 'label' => 'Rent Month', 'type' => 'month' ),
 					array( 'id' => 'landlord_pan', 'label' => 'Landlord PAN', 'type' => 'text', 'ph' => 'e.g. ABCDE1234F' ),
-					array( 'id' => 'landlord_address', 'label' => 'Landlord Address (optional)', 'type' => 'text', 'ph' => 'e.g. 12 MG Road, Pune' ),
+					array( 'id' => 'landlord_address', 'label' => 'Landlord Address (optional)', 'type' => 'text', 'same_as' => 'address', 'ph' => 'e.g. 12 MG Road, Pune' ),
 				),
 				'words'          => true,
 				'months'         => true, // v1.4.1 (G-4): a year of monthly receipts in one PDF
@@ -557,7 +565,7 @@ function rf_receipt_categories() {
 				'payment'        => 'Bank Transfer',
 				'extra'          => array(
 					array( 'id' => 'txn_ref', 'label' => 'Transaction / Reference No.', 'type' => 'text', 'ph' => 'e.g. bank ref, cheque no. or payment ID' ),
-					array( 'id' => 'business_address', 'label' => 'Business Address', 'type' => 'text', 'ph' => 'e.g. 40 King Street, Manchester' ),
+					array( 'id' => 'business_address', 'label' => 'Business Address', 'type' => 'text', 'same_as' => 'address', 'ph' => 'e.g. 40 King Street, Manchester' ),
 					array( 'id' => 'invoice_ref', 'label' => 'Invoice Reference (optional)', 'type' => 'text', 'ph' => 'e.g. INV-' . $y . '-031' ),
 				),
 				'paid'           => true,

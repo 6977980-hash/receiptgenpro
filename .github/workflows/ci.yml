@@ -47,6 +47,8 @@ jobs:
         run: php tests/php/v146-test.php
       - name: 1.4.8 yearly PAN limit and the hotel balance
         run: php tests/php/v148-test.php
+      - name: 1.4.9 template fields that replace a business details field
+        run: php tests/php/v149-test.php
 
   js-tests:
     runs-on: ubuntu-latest

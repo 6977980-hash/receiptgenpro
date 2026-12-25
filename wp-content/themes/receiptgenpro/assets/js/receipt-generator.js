@@ -98,6 +98,10 @@
  * outside the statement's year and a currency code that isn't one; a
  * benefit of 0 counts as none, and the "no goods or services" box follows
  * it; a credit note has a credit method.
+ *
+ * v1.4.9 (verified audit of 25 Dec, batch D): the seller's address and tax
+ * number print once. A template field for the same fact (data-same-as)
+ * replaces the one under "Business details" and shares its saved value.
  */
 ( function () {
 	'use strict';
@@ -1034,7 +1038,7 @@
 					} else if ( type === 'textarea' ) {
 						input = '<textarea' + attrs + ' rows="2" placeholder="' + esc( x.ph ) + '"></textarea>';
 					} else {
-						input = '<input type="' + esc( type ) + '"' + attrs + ' data-type="' + esc( type ) + '" placeholder="' + esc( x.ph ) + '">';
+						input = '<input type="' + esc( type ) + '"' + attrs + ' data-type="' + esc( type ) + '"' + ( x.same_as ? ' data-same-as="' + esc( x.same_as ) + '"' : '' ) + ' placeholder="' + esc( x.ph ) + '">';
 					}
 					return '<div class="rf-field"><label for="' + esc( id ) + '">' + esc( x.label ) + '</label>' + input + '</div>';
 				} ).join( '' ) + '</div></fieldset>';
@@ -1491,6 +1495,7 @@
 			tipInput  = document.getElementById( 'rf-tip' );
 			paidInput = document.getElementById( 'rf-amount-paid' );
 			statement = document.getElementById( 'rf-statement' );
+			pairFields();
 			fillDocDefaults();
 
 			itemsList.querySelectorAll( '.rf-item-name' ).forEach( function ( input, i ) {
@@ -1518,6 +1523,89 @@
 				}
 			}
 			return true;
+		}
+
+		// ---- One field for the seller's address and tax number ------------------
+		// A template field with data-same-as (Hotel Address, EIN…) holds the
+		// same fact as a "Business details" field, so that one is hidden and
+		// not printed. It still keeps the value for the saved details and for
+		// the next receipt type. `any`: a number of any type; otherwise only
+		// "Tax ID" and "EIN" are the same number, and a VAT No. or ABN stays
+		// a separate one. `own`: what is typed isn't passed on (it may be an SSN).
+		var SAME_AS = {
+			address: { id: 'rf-business-address' },
+			tax_id: { id: 'rf-tax-id', any: true },
+			ein: { id: 'rf-tax-id' },
+			private_tax_id: { id: 'rf-tax-id', own: true }
+		};
+
+		// The template field that stands in for a "Business details" field.
+		function templateField( id ) {
+			return Array.prototype.filter.call( form.querySelectorAll( '[data-same-as]' ), function ( el ) {
+				var same = SAME_AS[ el.dataset.sameAs ];
+				return same && same.id === id && ( id !== 'rf-tax-id' || same.any || /^(Tax ID|EIN)?$/.test( fieldValue( 'rf-tax-id-label' ) ) );
+			} )[0] || null;
+		}
+
+		// A multi-line address in a one-line field.
+		function oneLine( id ) {
+			return fieldValue( id ).replace( /\s*\n\s*/g, ', ' );
+		}
+
+		// Fills the empty one of each pair from the other: after a type
+		// switch, with saved details, and for a draft from before 1.4.9.
+		// When both are filled in, the template field is the one printed.
+		function pairFields() {
+			[ 'rf-business-address', 'rf-tax-id' ].forEach( function ( id ) {
+				var el = templateField( id );
+				if ( ! el ) {
+					return;
+				}
+				if ( ! el.value.trim() ) {
+					el.value = oneLine( id );
+				} else if ( ! fieldValue( id ) && ! SAME_AS[ el.dataset.sameAs ].own ) {
+					document.getElementById( id ).value = el.value.trim();
+				}
+			} );
+		}
+
+		// Typing in the template field updates the "Business details" one.
+		// Runs before the redraw.
+		function syncPair( e ) {
+			if ( e.target.id === 'rf-tax-id-label' ) {
+				pairFields(); // "VAT No." changed to "EIN": now the same number
+				return;
+			}
+			var same = SAME_AS[ e.target.dataset.sameAs ];
+			// An unchanged value keeps the line breaks of a saved address.
+			if ( same && ! same.own && templateField( same.id ) === e.target && oneLine( same.id ) !== e.target.value.trim() ) {
+				document.getElementById( same.id ).value = e.target.value.trim();
+			}
+		}
+
+		function showPairs() {
+			var address = templateField( 'rf-business-address' );
+			var tax = templateField( 'rf-tax-id' );
+			var hide = { 'rf-business-address-field': address, 'rf-tax-id-field': tax, 'rf-tax-id-label-field': tax && ! SAME_AS[ tax.dataset.sameAs ].any };
+			Object.keys( hide ).forEach( function ( id ) {
+				var box = document.getElementById( id );
+				if ( box ) {
+					box.hidden = !! hide[ id ];
+				}
+			} );
+			var note = document.getElementById( 'rf-same-as-note' );
+			if ( note ) {
+				var parts = [ [ 'address', address ], [ 'tax number', tax ] ].filter( function ( p ) {
+					return p[1];
+				} ).map( function ( p ) {
+					return p[0] + ' in "' + p[1].dataset.label.replace( / \(optional\)$/i, '' ) + '"';
+				} );
+				note.textContent = parts.length ? 'On this receipt, enter your ' + parts.join( ' and your ' ) + ' below.' : '';
+				note.hidden = ! parts.length;
+			}
+			var taxInput = form.querySelector( '[data-same-as="ein"], [data-same-as="private_tax_id"]' );
+			fieldHint( taxInput, 'rf-not-saved-hint', taxInput && rememberBox && rememberBox.checked && taxInput.value.trim() && taxInput.value.trim() !== fieldValue( 'rf-tax-id' ) ?
+				'This number is printed on this receipt but not saved with your business details.' : '' );
 		}
 
 		// A no-tax type (donation) has no tax rate or discount controls; a
@@ -1855,7 +1943,7 @@
 
 		function saveForm() {
 			saveTimer = null;
-			var data = { type: currentType, fields: {}, items: [], logo: state.logoDataUrl };
+			var data = { type: currentType, paired: true, fields: {}, items: [], logo: state.logoDataUrl };
 			storeFields().forEach( function ( el ) {
 				data.fields[ el.id ] = el.type === 'checkbox' ? el.checked : el.value;
 			} );
@@ -1916,6 +2004,9 @@
 			}
 			if ( isLogoDataUrl( data.logo ) ) {
 				state.logoDataUrl = data.logo;
+			}
+			if ( ! data.paired ) {
+				pairFields(); // later drafts are kept as they were left
 			}
 			return true;
 		}
@@ -2235,6 +2326,7 @@
 		if ( profile ) {
 			if ( ! hadDraft ) {
 				applyProfile( profile );
+				pairFields();
 			}
 			rememberBox.checked = true;
 			showProfileState( true, '' );
@@ -2255,7 +2347,9 @@
 		// Show the extra options when a restored form uses them.
 		var moreOptions = document.getElementById( 'rf-more-options' );
 		var businessDetails = document.getElementById( 'rf-business-details' );
-		if ( businessDetails && ( fieldValue( 'rf-business-address' ) || fieldValue( 'rf-business-contact' ) || fieldValue( 'rf-tax-id' ) ) ) {
+		if ( businessDetails && ( fieldValue( 'rf-business-contact' ) || [ 'rf-business-address', 'rf-tax-id' ].some( function ( id ) {
+			return fieldValue( id ) && ! templateField( id );
+		} ) ) ) {
 			businessDetails.open = true;
 		}
 		if ( moreOptions && ( nonNegative( ( document.getElementById( 'rf-discount' ) || {} ).value ) || nonNegative( ( document.getElementById( 'rf-tax2-rate' ) || {} ).value ) || ( document.getElementById( 'rf-tax-inclusive' ) || {} ).checked ) ) {
@@ -2294,6 +2388,8 @@
 		}
 
 		// ---- Live re-render on any field change ------------------------------
+		form.addEventListener( 'input', syncPair );
+		form.addEventListener( 'change', syncPair );
 		form.addEventListener( 'input', switchCreditMethod );
 		form.addEventListener( 'change', switchCreditMethod );
 		form.addEventListener( 'input', renderReceipt );
@@ -2759,6 +2855,7 @@
 			var items     = job ? [ { name: 'House rent for ' + monthLabel( job.month ), qty: 1, price: job.rent, lineCents: lineCents( 1, job.rent, dp ), noValue: false, code: '', date: '' } ] : collectItems( fix, gst, annual );
 			showGstFields( gst );
 			showDocFields( annual, cfg.refund && gst, inKindGift, credit );
+			showPairs();
 			updatePanHint();
 			var reversed = updateDateHints();
 			applySteps();
@@ -2881,6 +2978,11 @@
 				if ( val ) {
 					var label = ( el.dataset.label || '' ).replace( / \(optional\)$/i, '' );
 					var id = el.id.replace( /^rf-x-/, '' );
+					// "GSTIN: …" instead of "Your Tax ID: …" for a number of a chosen type.
+					var numberType = fieldValue( 'rf-tax-id-label' );
+					if ( el.dataset.sameAs === 'tax_id' && numberType && numberType !== 'Tax ID' && val === fieldValue( 'rf-tax-id' ) ) {
+						label = numberType;
+					}
 					if ( annual && id === 'gift_type' ) {
 						return; // each row says whether it is cash or in kind
 					}
@@ -2894,11 +2996,13 @@
 				}
 			} );
 
-			// The seller's details under the business name. The tax number
+			// The seller's details under the business name, except the ones
+			// the template has its own field for (printed above). The tax number
 			// stays off the QR code; the address goes in it, clipped.
-			var bizAddress = fieldValue( 'rf-business-address' );
+			var ownAddress = templateField( 'rf-business-address' );
+			var bizAddress = ownAddress ? '' : fieldValue( 'rf-business-address' );
 			var bizContact = fieldValue( 'rf-business-contact' );
-			var taxId      = fieldValue( 'rf-tax-id' );
+			var taxId      = templateField( 'rf-tax-id' ) ? '' : fieldValue( 'rf-tax-id' );
 			var sellerHtml =
 				( bizAddress ? '<p class="rf-receipt-seller">' + escapeHtml( bizAddress ).replace( /\s*\n\s*/g, '<br>' ) + '</p>' : '' ) +
 				( bizContact ? '<p class="rf-receipt-seller">' + escapeHtml( bizContact ) + '</p>' : '' ) +
@@ -3054,7 +3158,7 @@
 				words: cfg.words ? true : null,
 				signature: ( cfg.signature || cfg.signature2 ) ? true : null,
 				statement: statement ? statement.checked || !! qpqHtml : null,
-				business_address: !! bizAddress,
+				business_address: !! ( ownAddress ? ownAddress.value.trim() : bizAddress ),
 				x: extraFacts(),
 				amount: total,
 				cash: payMethod === 'Cash',
