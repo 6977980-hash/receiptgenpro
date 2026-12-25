@@ -55,6 +55,9 @@
  * on a refund form a note that it is not a GST credit note (shown by the
  * script in GST bill mode). On the homepage the script rebuilds both parts
  * when the receipt type changes, from the same config.
+ *
+ * v1.4.9 (audit of 25 Dec, batch D): a template field with 'same_as' (Hotel
+ * Address, EIN…) replaces the same field under "Business details".
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -67,6 +70,12 @@ $embed   = ! empty( $args['embed'] ); // v1.4.0: no saved profile inside someone
 $designs = rf_receipt_designs();
 $purpose  = (string) ( $args['purpose'] ?? '' );
 $purposes = rf_receipt_purposes();
+// v1.4.9: the "Business details" fields this form has as its own. The script
+// shows them again for a saved number of another type (a charity's VAT No.).
+$same_as     = array_column( $form['extra'], 'same_as' );
+$own_address = in_array( 'address', $same_as, true );
+$own_type    = (bool) array_intersect( array( 'ein', 'private_tax_id' ), $same_as );
+$own_tax     = $own_type || in_array( 'tax_id', $same_as, true );
 $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Cheque' );
 ?>
 <section class="rf-generator" id="rf-generator">
@@ -121,7 +130,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 			<?php // Part of the shared form (not of a type's extra fields), so switching type keeps it. ?>
 			<details class="rf-more-options rf-business-details" id="rf-business-details">
 				<summary>Business details (optional)</summary>
-				<div class="rf-field">
+				<div class="rf-field" id="rf-business-address-field"<?php echo $own_address ? ' hidden' : ''; ?>>
 					<label for="rf-business-address">Business address</label>
 					<textarea id="rf-business-address" rows="2" placeholder="e.g. 12 High Street, Leeds LS1 4AB"></textarea>
 				</div>
@@ -130,7 +139,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 					<input type="text" id="rf-business-contact" placeholder="e.g. 0113 496 0000 · hello@example.com">
 				</div>
 				<div class="rf-form-row rf-form-row-2col">
-					<div class="rf-field">
+					<div class="rf-field" id="rf-tax-id-label-field"<?php echo $own_type ? ' hidden' : ''; ?>>
 						<label for="rf-tax-id-label">Tax number type</label>
 						<select id="rf-tax-id-label">
 							<?php foreach ( array( 'Tax ID', 'VAT No.', 'GSTIN', 'ABN', 'EIN', 'NTN', 'TRN' ) as $rf_tax_id ) : ?>
@@ -138,11 +147,13 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 							<?php endforeach; ?>
 						</select>
 					</div>
-					<div class="rf-field">
+					<div class="rf-field" id="rf-tax-id-field"<?php echo $own_tax ? ' hidden' : ''; ?>>
 						<label for="rf-tax-id">Tax number</label>
 						<input type="text" id="rf-tax-id" placeholder="e.g. GB123456789">
 					</div>
 				</div>
+				<?php // Says where the hidden fields are; the script fills it in. ?>
+				<p class="rf-field-hint" id="rf-same-as-note" hidden></p>
 				<p class="rf-field-hint">Printed under your business name. VAT and GST receipts usually need your address and registration number. The tax number is never put in the QR code.</p>
 			</details>
 
@@ -228,6 +239,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 							$fid   = 'rf-x-' . sanitize_key( $field['id'] );
 							$type  = $field['type'] ?? 'text';
 							$label = $field['label'];
+							$same  = $field['same_as'] ?? '';
 							?>
 							<div class="rf-field">
 								<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $label ); ?></label>
@@ -240,7 +252,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 								<?php elseif ( 'textarea' === $type ) : ?>
 									<textarea id="<?php echo esc_attr( $fid ); ?>" rows="2" data-rf-extra data-label="<?php echo esc_attr( $label ); ?>" placeholder="<?php echo esc_attr( $field['ph'] ?? '' ); ?>"></textarea>
 								<?php else : ?>
-									<input type="<?php echo esc_attr( $type ); ?>" id="<?php echo esc_attr( $fid ); ?>" data-rf-extra data-type="<?php echo esc_attr( $type ); ?>" data-label="<?php echo esc_attr( $label ); ?>" placeholder="<?php echo esc_attr( $field['ph'] ?? '' ); ?>">
+									<input type="<?php echo esc_attr( $type ); ?>" id="<?php echo esc_attr( $fid ); ?>" data-rf-extra data-type="<?php echo esc_attr( $type ); ?>"<?php echo $same ? ' data-same-as="' . esc_attr( $same ) . '"' : ''; ?> data-label="<?php echo esc_attr( $label ); ?>" placeholder="<?php echo esc_attr( $field['ph'] ?? '' ); ?>">
 								<?php endif; ?>
 							</div>
 						<?php endforeach; ?>

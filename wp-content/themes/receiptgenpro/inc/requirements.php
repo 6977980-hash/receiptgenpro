@@ -15,7 +15,8 @@
  *   field     What the checker looks at:
  *               business | client | date | items | total | words |
  *               signature | statement | business_address (v1.3.6,
- *               the "Business details" address on every form) |
+ *               the "Business details" address, or the template's
+ *               own field for it) |
  *               x:<extra field id>
  *             An array means "any one of these".
  *   all       true → every field in the 'field' array is needed.
@@ -170,7 +171,7 @@ function rf_receipt_purposes() {
 				array( 'label' => 'Date of the expense', 'field' => 'date' ),
 				array( 'label' => 'What was bought (itemized)', 'field' => 'items' ),
 				array( 'label' => 'Amount paid', 'field' => 'total' ),
-				array( 'label' => 'Place of the expense (the business address)', 'field' => array( 'business_address', 'x:hotel_address', 'x:restaurant_address', 'x:business_address', 'x:store_address', 'x:pickup', 'x:service_address', 'x:project_address' ), 'note' => 'Fill in Business address under "Business details (optional)", below the business name.' ),
+				array( 'label' => 'Place of the expense (the business address)', 'field' => array( 'business_address', 'x:hotel_address', 'x:restaurant_address', 'x:business_address', 'x:store_address', 'x:pickup', 'x:service_address', 'x:project_address' ), 'note' => 'Fill in the template\'s own address field, or Business address under "Business details (optional)", below the business name, when it has none.' ),
 				array( 'label' => 'Name of the customer', 'field' => 'client', 'optional' => true ),
 			),
 		),

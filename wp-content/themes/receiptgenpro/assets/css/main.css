@@ -697,7 +697,7 @@ p a:not(.rf-btn), li a:not(.rf-btn), .rf-field-hint a, .rf-sources-note a, .rf-l
 .rf-gst-mode .rf-item-hsn { display: block; grid-column: 1 / 2; margin-top: -.25rem; padding: .4rem .6rem; border: 1px solid var(--rf-input-border); border-radius: 6px; font-size: .82rem; }
 .rf-gst-mode .rf-item-row { margin-bottom: .85rem; }
 .rf-item-code { display: block; font-size: .78em; color: var(--rf-ink-soft); }
-#rf-place-of-supply-field[hidden] { display: none; }
+#rf-place-of-supply-field[hidden], #rf-business-address-field[hidden], #rf-tax-id-label-field[hidden], #rf-tax-id-field[hidden] { display: none; }
 .rf-field-check-inline { align-self: end; }
 .rf-field-warn { color: #92400e; }
 .rf-field-hint[hidden] { display: none; }

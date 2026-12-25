@@ -210,7 +210,8 @@ test( 'A25-H2: the expense check passes on the restaurant receipt with a busines
 	w.document.getElementById( 'rf-purpose' ).value = 'expense';
 	w.document.getElementById( 'rf-purpose' ).dispatchEvent( new w.Event( 'change' ) );
 	const place = () => Array.from( w.document.querySelectorAll( '#rf-checker-result li' ) ).find( ( li ) => /Place of the expense/.test( li.textContent ) );
-	type( w, 'rf-business-address', '5 Market Square' );
+	// v1.4.9: this form's own address field, the only one it shows.
+	type( w, 'rf-x-restaurant_address', '5 Market Square' );
 	assert.equal( place().className, 'rf-check-ok' );
 } );
 

@@ -1,5 +1,14 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.4.9 — 26 Dec 2026 (verified audit of 25 Dec, batch D: duplicate fields)
+
+- **One address, one tax number** (M2): the hotel, restaurant, hardware store, payment, childcare and HRA forms have their own field for the seller's address, and the freelance, donation and childcare forms one for the tax number. The same field under "Business details" is now hidden there and is not printed, so a receipt or its QR code can no longer show two different ones. The template field is marked with `'same_as'` in `inc/category-data.php`.
+- Saved business details fill in the template field, and typing in it updates them. A childcare tax number is not saved with them, because it may be an SSN; a note says so. Switching the receipt type on the homepage carries the address and number over.
+- A freelance receipt prints the chosen "Tax number type" ("GSTIN: …") instead of "Your Tax ID".
+- A saved VAT No., GSTIN, ABN, NTN or TRN is not an EIN, so on donation and childcare receipts it stays a separate, labelled number. Property, service, project, pickup and drop-off addresses are unchanged.
+- A draft from before the update that has both values keeps the template field's one.
+- Tests: `tests/v149-duplicate-fields.test.js`, `tests/php/v149-test.php`.
+
 ## 1.4.8 — 26 Dec 2026 (verified audit of 25 Dec, batch C: form logic)
 
 - **HRA landlord PAN** (H4): the rule is rent above ₹1,00,000 in the tax year, not ₹8,333 a month. The checker compares 12 months of the receipt's rent with ₹1,00,000 (`'per_year' => true`) and says "if you pay this rent for the whole year", so ₹8,333.33 no longer asks for the PAN. "Receipts for several months" adds up the chosen months per tax year (April to March): above the limit the PAN is needed; below it, for part of a year, it asks about other rent paid that year. `/receipt-requirements/` shows "Rent for the year over ₹1,00,000".
