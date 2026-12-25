@@ -87,6 +87,10 @@
  * statement (a gift date per row, cash gifts totalled, QR st: <year>);
  * and refund receipts and credit notes ("Tax refunded", "Total
  * refunded", QR rf: 1 or 2).
+ *
+ * v1.4.7 (verified audit of 25 Dec, batch B): with the generator open in
+ * several tabs, "Forget saved details" in one is not undone by the others,
+ * and two tabs no longer give two receipts the same number.
  */
 ( function () {
 	'use strict';
@@ -1813,7 +1817,7 @@
 					window.sessionStorage.setItem( STORE_KEY, JSON.stringify( data ) );
 				} catch ( e2 ) {}
 			}
-			if ( rememberBox && rememberBox.checked ) {
+			if ( rememberBox && rememberBox.checked && ! dropForgottenProfile() ) {
 				saveProfile();
 			}
 		}
@@ -1864,6 +1868,9 @@
 		var forgetBtn    = document.getElementById( 'rf-forget' );
 		var rememberNote = document.getElementById( 'rf-remember-note' );
 
+		// True while this tab knows of a saved profile.
+		var profileSaved = false;
+
 		function readProfile() {
 			if ( ! rememberBox ) {
 				return null;
@@ -1877,6 +1884,7 @@
 		}
 
 		function showProfileState( saved, note ) {
+			profileSaved = saved;
 			if ( forgetBtn ) {
 				forgetBtn.hidden = ! saved;
 			}
@@ -1933,6 +1941,18 @@
 				window.localStorage.removeItem( PROFILE_KEY );
 			} catch ( e ) {}
 			showProfileState( false, '' );
+		}
+
+		// When the profile this tab knew of is gone, it was forgotten in
+		// another tab: untick the box, so typing here doesn't save it again.
+		// What is on screen stays. True when that happened.
+		function dropForgottenProfile() {
+			if ( ! rememberBox || ! profileSaved || readProfile() ) {
+				return false;
+			}
+			rememberBox.checked = false;
+			showProfileState( false, 'Your saved details were removed in another tab, so this tab no longer saves them.' );
+			return true;
 		}
 
 		// Fills the seller fields, logo and currency from the profile. The
@@ -2000,6 +2020,97 @@
 			}
 		} catch ( e ) {}
 
+		// Other tabs share the last number, so this tab reads it again when it
+		// changes, when the tab is used again and just before a download.
+		var numberNote  = document.getElementById( 'rf-number-note' );
+		var typedNumber = false; // the visitor typed the number in the field
+		var exporting   = 0;     // downloads being made; the number must not move
+
+		function storedNumber() {
+			try {
+				return window.localStorage.getItem( LAST_NUMBER_KEY );
+			} catch ( e ) {
+				return null;
+			}
+		}
+
+		function storeNumber( num ) {
+			try {
+				if ( num ) {
+					window.localStorage.setItem( LAST_NUMBER_KEY, num );
+				} else {
+					window.localStorage.removeItem( LAST_NUMBER_KEY );
+				}
+			} catch ( e ) {}
+		}
+
+		function showNumberNote( text ) {
+			if ( numberNote ) {
+				numberNote.textContent = text;
+				numberNote.hidden = ! text;
+			}
+		}
+
+		// Moves the field past `last` when another tab has used its number,
+		// and says so. A typed number is kept, and so is the number of a
+		// receipt already downloaded here, unless `batch`: monthly receipts
+		// are new ones. Returns true when it moved; the caller redraws.
+		function skipUsedNumber( last, batch ) {
+			var num = numberInput ? numberInput.value.trim() : '';
+			if ( exporting || typedNumber || ! isUsedNumber( num, last ) || ( num === usedNumber && ( ! batch || num === last ) ) ) {
+				return false;
+			}
+			numberInput.value = nextReceiptNumber( last );
+			showNumberNote( 'Number ' + num + ' was already used in another tab or page, so this receipt is now ' + numberInput.value + '.' );
+			return true;
+		}
+
+		function refreshNumber() {
+			if ( skipUsedNumber( storedNumber() ) ) {
+				renderReceipt();
+			}
+		}
+
+		// Takes `num` for a download about to be made, so that another tab
+		// can't use it meanwhile. Only a typed number may go below the stored
+		// one. Returns a function that gives it back if the download fails.
+		function claimNumber( num ) {
+			var before = storedNumber();
+			if ( num === usedNumber || ( ! typedNumber && isUsedNumber( num, before ) ) ) {
+				return function () {};
+			}
+			storeNumber( num );
+			return function () {
+				if ( storedNumber() === num ) {
+					storeNumber( before );
+				}
+			};
+		}
+
+		if ( numberInput ) {
+			numberInput.addEventListener( 'input', function () {
+				typedNumber = !! numberInput.value.trim();
+				showNumberNote( '' );
+			} );
+		}
+
+		// `storage` fires in the other tabs only; a page that was asleep or
+		// comes back with the Back button catches up on focus or pageshow.
+		window.addEventListener( 'storage', function ( e ) {
+			if ( e.key === PROFILE_KEY || e.key === null ) {
+				dropForgottenProfile();
+			}
+			if ( e.key === LAST_NUMBER_KEY && skipUsedNumber( e.newValue ) ) {
+				renderReceipt();
+			}
+		} );
+		[ 'focus', 'pageshow' ].forEach( function ( name ) {
+			window.addEventListener( name, function () {
+				dropForgottenProfile();
+				refreshNumber();
+			} );
+		} );
+
 		// What the receipt says, apart from its number and its look (design,
 		// logo, QR code, footer line, date format, paper size): a download of the same receipt in another format
 		// keeps the number, and the first real change moves it on.
@@ -2030,16 +2141,10 @@
 		var usedNumber = null;
 		var usedPrint  = '';
 
-		// After a download: remember the number used. The field keeps it, so
-		// a PDF and a PNG of the same receipt carry the same number.
-		function rememberNumber() {
-			if ( ! numberInput ) {
-				return;
-			}
-			var used = numberInput.value.trim() || '1001';
-			try {
-				window.localStorage.setItem( LAST_NUMBER_KEY, used );
-			} catch ( e ) {}
+		// After a download: remember the number used (claimNumber() stored
+		// it). The field keeps it, so a PDF and a PNG of the same receipt
+		// carry the same number.
+		function rememberNumber( used ) {
 			usedNumber = used;
 			usedPrint  = receiptPrint();
 		}
@@ -2051,7 +2156,12 @@
 				return;
 			}
 			if ( numberInput.value.trim() === usedNumber ) {
-				numberInput.value = nextReceiptNumber( usedNumber );
+				var next = nextReceiptNumber( usedNumber );
+				var last = storedNumber();
+				// Another tab may have used the next one already.
+				numberInput.value = isUsedNumber( next, last ) ? nextReceiptNumber( last ) : next;
+				typedNumber = false;
+				showNumberNote( '' );
 			}
 			usedNumber = null;
 		}
@@ -2894,14 +3004,27 @@
 			flushQr();
 			ensureLibs( needPdf )
 				.then( function () {
+					if ( skipUsedNumber( storedNumber() ) ) {
+						flushQr();
+					}
+					var number = ( numberInput ? numberInput.value.trim() : '' ) || '1001';
+					var giveBack = claimNumber( number );
+					exporting++;
 					return renderCanvas()
 						.then( cb )
-						.then( rememberNumber )
+						.then( function () {
+							rememberNumber( number );
+						} )
 						.catch( function ( err ) {
+							giveBack();
 							if ( window.console ) {
 								window.console.error( err );
 							}
 							window.alert( 'Sorry, the receipt could not be exported. Please try again, or try another format.' );
+						} )
+						.then( function () {
+							exporting--;
+							refreshNumber(); // changes made by other tabs meanwhile
 						} );
 				}, function () {
 					window.alert( 'The export library could not be loaded. Please check your connection and try again.' );
@@ -3106,7 +3229,8 @@
 			btn.setAttribute( 'aria-busy', 'true' );
 			btn.setAttribute( 'aria-disabled', 'true' );
 			btn.textContent = 'Preparing…';
-			var numbers = receiptNumbers( numberInput ? numberInput.value : '', months.length );
+			var numbers = [];
+			var giveBack = null; // set once the numbers are taken
 			var day = fieldValue( 'rf-months-day' );
 			var pdf = null;
 			var say = function ( text ) {
@@ -3139,18 +3263,24 @@
 				} );
 			};
 			libs.then( function () {
+				skipUsedNumber( storedNumber(), true );
+				numbers = receiptNumbers( numberInput ? numberInput.value : '', months.length );
+				giveBack = claimNumber( numbers[ numbers.length - 1 ] );
+				exporting++;
 				return Promise.resolve( page( 0 ) ).then( function () {
 					var last = numbers[ numbers.length - 1 ];
 					setPdfProperties( pdf, 'Rent receipts ' + monthLabel( months[0] ) + ' to ' + monthLabel( months[ months.length - 1 ] ) );
 					pdf.save( 'hra-rent-receipts-' + months[0] + '-' + months[ months.length - 1 ] + '.pdf' );
-					// The next receipt starts after the last month's number.
-					try {
-						window.localStorage.setItem( LAST_NUMBER_KEY, last );
-					} catch ( e ) {}
+					// The next receipt starts after the last month's number
+					// (claimNumber() stored it).
+					giveBack = null;
 					monthJob = null;
 					if ( numberInput ) {
 						numberInput.value = nextReceiptNumber( last );
+						typedNumber = false;
+						showNumberNote( '' );
 					}
+					exporting--;
 					usedNumber = null;
 					say( 'Downloaded ' + months.length + ' receipts in one PDF, numbers ' + numbers[0] + ' to ' + last + '.' );
 				} );
@@ -3160,12 +3290,17 @@
 				if ( window.console ) {
 					window.console.error( err );
 				}
+				if ( giveBack ) {
+					giveBack();
+					exporting--;
+				}
 				say( '' );
 				window.alert( err && err.message === 'libs' ?
 					'The export library could not be loaded. Please check your connection and try again.' :
 					'Sorry, the receipts could not be exported. Please try again.' );
 			} ).then( function () {
 				monthJob = null;
+				skipUsedNumber( storedNumber() );
 				renderReceipt();
 				btn.removeAttribute( 'aria-busy' );
 				btn.removeAttribute( 'aria-disabled' );

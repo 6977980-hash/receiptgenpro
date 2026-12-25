@@ -1,5 +1,12 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.4.7 — 25 Dec 2026 (verified audit of 25 Dec, batch B: privacy and numbering)
+
+- **"Forget saved details" stays forgotten** (N1): with the generator open in several tabs, a tab where "Remember my business details" was still ticked saved the details again, tax number included. Forgetting (or unticking) in one tab now unticks the box in the others, with a note. A tab that missed the browser's `storage` event checks before it saves. What is typed on screen stays.
+- **No shared receipt numbers between tabs** (N2): the last number is read again when another tab changes it, when the tab gets focus and just before a download, and the number is taken before the file is made (given back if the download fails). When the number moves, a note under the field says so. The same receipt in another format keeps its number, a typed number is kept, and "Receipts for several months" starts after the other tab's number.
+- No new storage keys, so the privacy and cookie policies are unchanged.
+- Tests: `tests/v147-two-tabs.test.js`.
+
 ## 1.4.6 — 25 Dec 2026 (verified audit of 25 Dec, batch A: compliance and wording)
 
 - **Widget credit link** (H1): the embed code now ends with "Receipt tool by ReceiptGenPro", with the brand as the link text and `rel="nofollow"`, because Google lists keyword-rich links in distributed widgets as link spam. The page's rules say the link is nofollow and may be replaced by plain text. PHP (`rf_widget_code()`) and JS build the same code. Code already pasted on other sites does not change.

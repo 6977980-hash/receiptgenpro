@@ -168,6 +168,7 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 					<label for="rf-receipt-number"><?php echo esc_html( $form['number_label'] ); ?></label>
 					<input type="text" id="rf-receipt-number" value="1001" aria-describedby="rf-receipt-number-hint">
 					<p class="rf-field-hint" id="rf-receipt-number-hint">Downloading the same receipt again keeps this number; once you change the receipt, it moves to the next one. Next time, it starts after the last number you downloaded on this device.</p>
+					<p class="rf-field-hint rf-field-warn" id="rf-number-note" role="status" hidden></p>
 				</div>
 			</div>
 
