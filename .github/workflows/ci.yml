@@ -53,6 +53,8 @@ jobs:
         run: php tests/php/v1410-test.php
       - name: 1.5.0 sample receipts and the methodology page
         run: php tests/php/v150-test.php
+      - name: 1.6.0 receipt register in the privacy and cookie policies
+        run: php tests/php/v160-test.php
 
   js-tests:
     runs-on: ubuntu-latest
