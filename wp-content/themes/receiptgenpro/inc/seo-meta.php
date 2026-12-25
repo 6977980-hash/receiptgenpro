@@ -205,7 +205,7 @@ function rf_output_seo_meta_tags() {
 
 	<?php if ( is_singular( 'post' ) ) : ?>
 	<meta property="article:published_time" content="<?php echo esc_attr( get_the_date( 'c' ) ); ?>">
-	<meta property="article:modified_time" content="<?php echo esc_attr( get_the_modified_date( 'c' ) ); ?>">
+	<meta property="article:modified_time" content="<?php echo esc_attr( rf_modified_date( 'c' ) ); ?>">
 	<?php endif; ?>
 	<?php
 }

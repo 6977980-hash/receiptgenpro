@@ -102,6 +102,10 @@
  * v1.4.9 (verified audit of 25 Dec, batch D): the seller's address and tax
  * number print once. A template field for the same fact (data-same-as)
  * replaces the one under "Business details" and shares its saved value.
+ *
+ * v1.4.10 (verified audit of 25 Dec, batch E): a receipt a little too long
+ * for its PDF page is made up to 9 % smaller instead of leaving only its
+ * border or footer line on another page.
  */
 ( function () {
 	'use strict';
@@ -1119,6 +1123,23 @@
 		return out;
 	}
 
+	// How much longer than a page a receipt may be and still be shrunk to
+	// fit it. What follows the last row break (footer line, border, padding)
+	// is at most 92 px, 8.7 % of a Letter page (Formal), so a page never
+	// holds only that.
+	var FIT_OVERFLOW = 0.09;
+
+	// pageSlices(), or its slices on pages up to FIT_OVERFLOW longer when
+	// that saves a page. addReceiptPages() scales longer slices to the page.
+	function fitSlices( total, page, breaks ) {
+		var out = pageSlices( total, page, breaks );
+		if ( out.length < 2 ) {
+			return out;
+		}
+		var fitted = pageSlices( total, Math.floor( page * ( 1 + FIT_OVERFLOW ) ), breaks );
+		return fitted.length < out.length ? fitted : out;
+	}
+
 	// Only an image data URL from the logo upload (or its saved copy) is
 	// ever put on the receipt; anything else in sessionStorage is dropped.
 	var LOGO_RE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/;
@@ -1158,6 +1179,7 @@
 			paperSize: paperSize,
 			pdfText: pdfText,
 			pdfTextLines: pdfTextLines,
+			fitSlices: fitSlices,
 			pageSlices: pageSlices,
 			monthRange: monthRange,
 			monthReceiptDate: monthReceiptDate,
@@ -3442,12 +3464,17 @@
 			}
 			// A4 or Letter at full width inside 10 mm margins; a receipt
 			// taller than one page continues on the next pages, cut between
-			// rows, instead of shrinking.
+			// rows, instead of shrinking. Only when a slightly smaller
+			// receipt saves a page (fitSlices()) is it scaled and centered.
 			var paper  = paperSize( paperChoice() );
 			var m      = paper.margin;
-			var w      = paper.contentWidth;
-			var pagePx = Math.floor( canvas.width * paper.pageHeight / w );
-			var slices = pageSlices( canvas.height, pagePx, canvas.rfBreaks || [] );
+			var pagePx = Math.floor( canvas.width * paper.pageHeight / paper.contentWidth );
+			var slices = fitSlices( canvas.height, pagePx, canvas.rfBreaks || [] );
+			var longest = Math.max.apply( null, slices.map( function ( sl ) {
+				return sl[1] - sl[0];
+			} ) );
+			var w      = paper.contentWidth * Math.min( 1, pagePx / longest );
+			var x      = m + ( paper.contentWidth - w ) / 2;
 			slices.forEach( function ( sl, n ) {
 				var part = canvas;
 				if ( slices.length > 1 ) {
@@ -3462,9 +3489,9 @@
 				if ( n || ! first ) {
 					pdf.addPage( paper.format, 'portrait' );
 				}
-				pdf.addImage( slices.length > 1 ? part.toDataURL( 'image/jpeg', 0.92 ) : imgData, 'JPEG', m, m, w, ( part.height * w ) / canvas.width );
+				pdf.addImage( slices.length > 1 ? part.toDataURL( 'image/jpeg', 0.92 ) : imgData, 'JPEG', x, m, w, ( part.height * w ) / canvas.width );
 				if ( ! n ) {
-					addPdfText( pdf, m, m, w, paper.pageHeight );
+					addPdfText( pdf, x, m, w, paper.pageHeight );
 				}
 				if ( part !== canvas ) {
 					part.width = part.height = 0; // free the page's copy

@@ -1,5 +1,11 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.4.10 — 26 Dec 2026 (verified audit of 25 Dec, batch E: PDF page and sitemap dates)
+
+- **No more near-empty last PDF page** (N4): a receipt up to 9% longer than its Letter or A4 page is made slightly smaller and centered, instead of leaving only the Formal design's border, or the "Generated with" line, on another page. The same holds for the last page of a long receipt. Longer receipts still split between rows, and the thermal slip, PNG and JPEG are unchanged.
+- **Sitemap dates follow the theme's texts** (N9): `inc/content-dates.php` lists when each page's theme text last changed; the sitemap's `lastmod`, the schema's `dateModified`, `article:modified_time` and the "Updated" line on guides use the later of that and the WordPress date. Pages whose text did not change keep their date. After changing a page's text in the theme, move only that page's date; `tests/php/v1410-test.php` fails until you do.
+- Tests: `tests/v1410-pdf-fit.test.js`, `tests/php/v1410-test.php`.
+
 ## 1.4.9 — 26 Dec 2026 (verified audit of 25 Dec, batch D: duplicate fields)
 
 - **One address, one tax number** (M2): the hotel, restaurant, hardware store, payment, childcare and HRA forms have their own field for the seller's address, and the freelance, donation and childcare forms one for the tax number. The same field under "Business details" is now hidden there and is not printed, so a receipt or its QR code can no longer show two different ones. The template field is marked with `'same_as'` in `inc/category-data.php`.

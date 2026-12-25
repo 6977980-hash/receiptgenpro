@@ -297,7 +297,7 @@ function rf_schema_article() {
 		'author'           => $person,
 		'publisher'        => array( '@id' => home_url( '/#organization' ) ),
 		'datePublished'    => get_the_date( 'c' ),
-		'dateModified'     => get_the_modified_date( 'c' ),
+		'dateModified'     => rf_modified_date( 'c' ),
 		'mainEntityOfPage' => array(
 			'@type' => 'WebPage',
 			'@id'   => get_permalink(),
