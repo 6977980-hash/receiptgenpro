@@ -9,6 +9,7 @@
  *  /rent-receipt-laws/<state>/ rent receipt laws by US state, plus (1.4.2)
  *                              Ohio's cities, the UK and Canada's provinces
  *  /receipt-generator-widget/  embed code for other websites
+ *  /methodology/               rounding, tax order and limits (1.5.0)
  *  /embed/<template>/          the generator alone, for iframes (noindex)
  *
  * The pages are real WordPress Pages (so they are in the sitemap, menus and
@@ -57,6 +58,12 @@ function rf_feature_pages() {
 			'template'    => 'page-receipt-widget.php',
 			'seo_title'   => 'Free Receipt Generator Widget for Your Website',
 			'description' => 'Add a free receipt generator to your website with one line of embed code: rent, cash, payment or any other receipt template. No signup, no data collected.',
+		),
+		'methodology'              => array(
+			'title'       => 'How Your Receipt Is Calculated',
+			'template'    => 'page-methodology.php',
+			'seo_title'   => 'How Your Receipt Is Calculated: Rounding, Tax, Tip',
+			'description' => 'The order ReceiptGenPro applies discount, tax and tip, how each line is rounded, how tax-inclusive prices work, and the limits, with worked examples.',
 		),
 	);
 

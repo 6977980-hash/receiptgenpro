@@ -66,6 +66,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$links = array(
 							'/receipt-templates/' => 'All Receipt Templates',
 							'/receipt-requirements/' => 'Receipt Requirements',
+							'/methodology/'      => 'How Totals Are Calculated',
 							'/verify-receipt/'   => 'Verify a Receipt',
 							'/rent-receipt-laws/' => 'Rent Receipt Laws',
 							'/receipt-generator-widget/' => 'Free Widget',

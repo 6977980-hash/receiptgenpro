@@ -106,6 +106,9 @@
  * v1.4.10 (verified audit of 25 Dec, batch E): a receipt a little too long
  * for its PDF page is made up to 9 % smaller instead of leaving only its
  * border or footer line on another page.
+ *
+ * v1.5.0 (verified audit of 25 Dec, batch G): the Thermal Slip comes in
+ * two roll widths, 80 mm and 58 mm (a menu shown with that design).
  */
 ( function () {
 	'use strict';
@@ -1084,8 +1087,26 @@
 	}
 
 	// ---- Designs ---------------------------------------------------------
-	// Export width in px per design (others use the 800 px default).
-	var DESIGN_WIDTH = { thermal: 380 };
+	// The Thermal Slip's till rolls: the roll and what a printer can print
+	// on it (mm), and the export width (px). Both widths draw text at about
+	// 5.3 px per mm, so it is the same size on paper; 58 mm holds 32
+	// characters a line and puts each item's numbers under its name.
+	var SLIPS = {
+		80: { roll: 80, print: 72, px: 380 },
+		58: { roll: 58, print: 48, px: 253 }
+	};
+
+	// A roll width ('80', '58') → its SLIPS entry; anything else is 80 mm.
+	function slipSize( value ) {
+		return String( value ) === '58' ? SLIPS[58] : SLIPS[80];
+	}
+
+	// The design as kept in this browser: 'thermal-58' is the Thermal Slip
+	// on a 58 mm roll. Returns { design, slip }.
+	function parseDesign( saved ) {
+		var m = /^([a-z]+)(?:-(58|80))?$/.exec( String( saved || '' ) );
+		return { design: m ? m[1] : '', slip: m && m[1] === 'thermal' && m[2] === '58' ? '58' : '80' };
+	}
 
 	// Donation extras printed as one sentence, not as "Label: value" lines.
 	var QPQ_FIELDS = { qpq_desc: true, qpq_value: true };
@@ -1200,6 +1221,8 @@
 			b64urlEncode: b64urlEncode,
 			typeFieldsHtml: typeFieldsHtml,
 			wrapDesign: wrapDesign,
+			slipSize: slipSize,
+			parseDesign: parseDesign,
 			isLogoDataUrl: isLogoDataUrl,
 			esc: esc
 		};
@@ -1695,6 +1718,20 @@
 		var DESIGN_KEY = 'rgp-design';
 		var designRadios = document.querySelectorAll( 'input[name="rf-design"]' );
 		var design = 'classic';
+		// The roll width takes the place of the PDF paper size, which the
+		// Thermal Slip doesn't use.
+		var slipSel  = document.getElementById( 'rf-slip-size' );
+		var slipBox  = document.getElementById( 'rf-slip-box' );
+		var paperBox = document.getElementById( 'rf-paper-box' );
+
+		// The till roll of the current design, or null when it isn't a slip.
+		function currentSlip() {
+			return design === 'thermal' ? slipSize( slipSel ? slipSel.value : '' ) : null;
+		}
+
+		function narrowSlip() {
+			return currentSlip() === SLIPS[58];
+		}
 
 		function setDesign( key ) {
 			var radio = null;
@@ -1712,35 +1749,57 @@
 				r.parentNode.classList.toggle( 'is-checked', r === radio );
 			} );
 			preview.className = preview.className.replace( /\brf-design-[a-z]+\b/g, '' ).trim() + ' rf-design-' + key;
+			preview.classList.toggle( 'rf-slip-58', narrowSlip() );
+			if ( slipBox && paperBox ) {
+				slipBox.hidden = design !== 'thermal';
+				paperBox.hidden = design === 'thermal';
+			}
+		}
+
+		function saveDesign() {
+			try {
+				window.localStorage.setItem( DESIGN_KEY, design + ( narrowSlip() ? '-58' : '' ) );
+			} catch ( e ) {}
 		}
 
 		designRadios.forEach( function ( r ) {
 			r.addEventListener( 'change', function () {
 				setDesign( r.value );
-				try {
-					window.localStorage.setItem( DESIGN_KEY, r.value );
-				} catch ( e ) {}
+				saveDesign();
 				renderReceipt();
 			} );
 		} );
-		try {
-			setDesign( window.localStorage.getItem( DESIGN_KEY ) || 'classic' );
-		} catch ( e ) {
-			setDesign( 'classic' );
+		if ( slipSel ) {
+			slipSel.addEventListener( 'change', function () {
+				setDesign( design );
+				saveDesign();
+				renderReceipt();
+			} );
 		}
+		setDesign( 'classic' );
+		try {
+			var savedDesign = parseDesign( window.localStorage.getItem( DESIGN_KEY ) );
+			if ( slipSel ) {
+				slipSel.value = savedDesign.slip;
+			}
+			setDesign( savedDesign.design );
+		} catch ( e ) {}
 
 		// Printing (Ctrl+P): main.css prints only the receipt on A4. The
-		// Thermal Slip prints on an 80 mm page as long as the slip.
+		// Thermal Slip prints on a page as wide as its roll and as long as
+		// the slip.
 		var printPage = null;
 		window.addEventListener( 'beforeprint', function () {
-			if ( design !== 'thermal' ) {
+			var slip = currentSlip();
+			if ( ! slip ) {
 				return;
 			}
-			// The slip is 360 px wide on screen and 72 mm (272 px) on paper,
-			// so its text wraps a little more when printed.
-			var mm = Math.ceil( preview.offsetHeight * 25.4 / 96 * 1.15 ) + 10;
+			// 80 mm: 360 px wide on screen and 72 mm (272 px) on paper, so its
+			// text wraps a little more when printed. 58 mm: main.css scales
+			// the 253 px slip to 48 mm (zoom: .715), so its lines stay.
+			var mm = Math.ceil( preview.offsetHeight * 25.4 / 96 * ( narrowSlip() ? 0.75 : 1.15 ) ) + 10;
 			printPage = document.createElement( 'style' );
-			printPage.textContent = '@page { size: 80mm ' + mm + 'mm; margin: 4mm; }';
+			printPage.textContent = '@page { size: ' + slip.roll + 'mm ' + mm + 'mm; margin: 4mm ' + ( slip.roll - slip.print ) / 2 + 'mm; }';
 			document.head.appendChild( printPage );
 		} );
 		window.addEventListener( 'afterprint', function () {
@@ -2950,8 +3009,20 @@
 				return str.replace( /,/g, ',<wbr>' );
 			};
 			var dateFmt = dateFormat( currency );
+			// On a 58 mm slip the description has a line of its own,
+			// and the Qty column is as wide as the longest quantity.
+			var narrow = narrowSlip();
+			var qtyCh = Math.min( 8, items.reduce( function ( max, it ) {
+				return Math.max( max, String( it.qty ).length );
+			}, 3 ) );
 			var rowsHtml = items
 				.map( function ( it ) {
+					if ( annual && narrow ) {
+						return '<tr class="rf-slip-name"><td colspan="2">' + escapeHtml( it.name ) + '</td></tr>' +
+							'<tr><td>' + escapeHtml( it.date ? formatDate( it.date, dateFmt ) : '—' ) + '</td>' +
+							( it.noValue ? '<td class="rf-num rf-no-value">No value stated</td>' : '<td class="rf-num">' + cellMoney( it.lineCents / unit ) + '</td>' ) +
+							'</tr>';
+					}
 					if ( annual ) {
 						// Date, description, amount (an in-kind gift has none).
 						return '<tr><td>' + escapeHtml( it.date ? formatDate( it.date, dateFmt ) : '—' ) + '</td>' +
@@ -2960,8 +3031,9 @@
 							'</tr>';
 					}
 					return (
-						'<tr>' +
-						'<td>' + escapeHtml( it.name ) + ( it.code ? '<span class="rf-item-code">HSN/SAC: ' + escapeHtml( it.code ) + '</span>' : '' ) + '</td>' +
+						( narrow ? '<tr class="rf-slip-name"><td colspan="3">' : '<tr><td>' ) +
+						escapeHtml( it.name ) + ( it.code ? '<span class="rf-item-code">HSN/SAC: ' + escapeHtml( it.code ) + '</span>' : '' ) + '</td>' +
+						( narrow ? '</tr><tr>' : '' ) +
 						'<td class="rf-num">' + escapeHtml( String( it.qty ) ) + '</td>' +
 						( it.noValue ?
 							'<td class="rf-num rf-no-value">No value stated</td><td class="rf-num rf-no-value">No value stated</td>' :
@@ -3125,16 +3197,26 @@
 					'<div class="rf-receipt-qr"><span class="rf-qr-pending" aria-hidden="true" style="width:' + pendingPx + 'px;height:' + pendingPx + 'px"></span>' + qrText + '</div>';
 			}
 
+			var tableHead = '<table class="rf-receipt-table' + ( annual ? ' rf-statement-table' : '' ) + '" style="--rf-amount-ch:' + Math.min( amountCh, 10 ) + '">';
+			if ( annual ) {
+				tableHead += narrow ?
+					'<thead><tr class="rf-slip-name"><th colspan="2">Description</th></tr><tr><th>Date</th><th class="rf-num">Amount</th></tr></thead><tbody>' :
+					'<thead><tr><th>Date</th><th>Description</th><th class="rf-num">Amount</th></tr></thead><tbody>';
+			} else {
+				var itemHead = cfg.refund ? 'Refunded item' : 'Description';
+				// The first row has one cell, so the columns get their widths here.
+				tableHead += narrow ?
+					'<colgroup><col class="rf-slip-qty" style="--rf-qty-ch:' + qtyCh + '"><col><col></colgroup><thead><tr class="rf-slip-name"><th colspan="3">' + itemHead + '</th></tr><tr><th class="rf-num">Qty</th><th class="rf-num">Price</th><th class="rf-num">Total</th></tr></thead><tbody>' :
+					'<thead><tr><th>' + itemHead + '</th><th class="rf-num">Qty</th><th class="rf-num">Price</th><th class="rf-num">Total</th></tr></thead><tbody>';
+			}
+
 			preview.innerHTML = wrapDesign( design,
 				'<div class="rf-receipt-head">' +
 				'<div><h3>' + escapeHtml( business ) + '</h3>' + sellerHtml + '<p class="rf-receipt-label">' + escapeHtml( title ) + '</p></div>' +
 				'</div>' +
 				'<div class="rf-receipt-meta">' + meta.join( '' ) + '</div>' +
-				( annual ?
-					'<table class="rf-receipt-table rf-statement-table" style="--rf-amount-ch:' + Math.min( amountCh, 10 ) + '"><thead><tr><th>Date</th><th>Description</th><th class="rf-num">Amount</th></tr></thead><tbody>' +
-					( rowsHtml || '<tr><td colspan="3" class="rf-empty">Add one row per gift in the form to see them here</td></tr>' ) :
-					'<table class="rf-receipt-table" style="--rf-amount-ch:' + Math.min( amountCh, 10 ) + '"><thead><tr><th>' + ( cfg.refund ? 'Refunded item' : 'Description' ) + '</th><th class="rf-num">Qty</th><th class="rf-num">Price</th><th class="rf-num">Total</th></tr></thead><tbody>' +
-					( rowsHtml || '<tr><td colspan="4" class="rf-empty">Add items in the form to see them here</td></tr>' ) ) +
+				tableHead +
+				( rowsHtml || '<tr><td colspan="' + ( ( annual ? 3 : 4 ) - ( narrow ? 1 : 0 ) ) + '" class="rf-empty">' + ( annual ? 'Add one row per gift in the form to see them here' : 'Add items in the form to see them here' ) + '</td></tr>' ) +
 				'</tbody></table>' +
 				// Longer labels ("Total cash contributions") get a wider box.
 				'<div class="rf-receipt-totals' + ( annual || cfg.refund ? ' rf-receipt-totals-wide' : '' ) + '">' + totalsHtml + '</div>' +
@@ -3269,7 +3351,8 @@
 		// canvas.rfBreaks lists the y positions (canvas px) between rows, where
 		// a long receipt can be split into PDF pages.
 		function renderCanvas() {
-			var width = DESIGN_WIDTH[ design ] || EXPORT_WIDTH;
+			var slip  = currentSlip();
+			var width = slip ? slip.px : EXPORT_WIDTH;
 			var clone = preview.cloneNode( true );
 			clone.removeAttribute( 'id' );
 			clone.setAttribute( 'aria-hidden', 'true' );
@@ -3437,9 +3520,11 @@
 			pdf.text( wrapped, x, y + size * PT_MM, { renderingMode: 'invisible', lineHeightFactor: LINE } );
 		}
 
-		// A real 80 mm till roll: 72 mm printable, page as long as the slip.
+		// A real till roll: the PDF page is as wide as the roll (80 mm, 72 mm
+		// printable, or 58 mm, 48 mm printable) and as long as the slip.
 		function slipFormat( canvas ) {
-			return [ 80, ( canvas.height * 72 ) / canvas.width + 8 ];
+			var slip = currentSlip();
+			return [ slip.roll, ( canvas.height * slip.print ) / canvas.width + 8 ];
 		}
 
 		// A PDF whose first page fits `canvas`: the Thermal slip, else A4 or Letter.
@@ -3458,8 +3543,10 @@
 				if ( ! first ) {
 					pdf.addPage( format, 'portrait' );
 				}
-				pdf.addImage( imgData, 'JPEG', 4, 4, 72, format[1] - 8 );
-				addPdfText( pdf, 4, 4, 72, format[1] - 8 );
+				var slip = currentSlip();
+				var left = ( slip.roll - slip.print ) / 2;
+				pdf.addImage( imgData, 'JPEG', left, 4, slip.print, format[1] - 8 );
+				addPdfText( pdf, left, 4, slip.print, format[1] - 8 );
 				return;
 			}
 			// A4 or Letter at full width inside 10 mm margins; a receipt

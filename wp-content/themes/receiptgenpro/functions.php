@@ -31,7 +31,7 @@ define( 'RF_SOCIAL_LINKEDIN', '' ); // e.g. 'https://linkedin.com/company/receip
 define( 'RF_FOUNDER_NAME', 'Ali Ahmad' );
 define( 'RF_FOUNDER_TITLE', 'Web developer' );
 define( 'RF_FOUNDER_LINKEDIN', 'https://www.linkedin.com/in/ali-ahmad-chaudhry-12777486/' );
-define( 'RF_THEME_VERSION', '1.4.10' );
+define( 'RF_THEME_VERSION', '1.5.0' );
 
 /* ==========================================================================
    2. THEME SETUP
@@ -160,6 +160,7 @@ require get_template_directory() . '/inc/category-data.php';
    7a. v1.2.0 TOOLS — requirement checker, verify-receipt QR, missing
        receipt form, rent receipt laws by state, embeddable widget.
    ========================================================================== */
+require get_template_directory() . '/inc/sample-receipts.php'; // v1.5.0: SAMPLE pictures on the template pages.
 require get_template_directory() . '/inc/requirements.php';
 require get_template_directory() . '/inc/rent-laws.php';
 require get_template_directory() . '/inc/feature-pages.php';

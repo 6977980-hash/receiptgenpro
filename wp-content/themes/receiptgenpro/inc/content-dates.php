@@ -27,24 +27,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 function rf_content_dates() {
 	return array(
 		''                           => '2026-12-25', // 1.4.6: how-to steps
-		'receipt-templates'          => '2026-10-25', // 1.4.0: FAQ
+		'receipt-templates'          => '2026-12-25', // 1.5.0: link to the methodology page
 		'receipt-requirements'       => '2026-12-25', // 1.4.8: HRA PAN rule
 		'verify-receipt'             => '2026-10-20', // 1.3.1: what a code proves
 		'receipt-generator-widget'   => '2026-12-25', // 1.4.6: credit link
+		'methodology'                => '2026-12-25', // 1.5.0: new
 
-		'rent-receipt'               => '2026-10-25', // 1.3.7: "Received by" field
-		'hotel-receipt'              => '2026-12-25', // 1.4.8: Amount Paid, balance
-		'restaurant-receipt'         => '2026-11-01', // 1.4.4: section and FAQs
-		'cash-receipt'               => '2026-11-01',
-		'mechanic-receipt'           => '2026-11-01',
-		'cleaning-receipt'           => '2026-11-01',
-		'taxi-receipt'               => '2026-11-01',
-		'construction-receipt'       => '2026-11-01',
-		'payment-receipt'            => '2026-11-01',
-		'missing-receipt-form'       => '2026-11-01',
-		'freelance-receipt'          => '2026-10-14', // 1.1.5: receipt title
-		'donation-receipt'           => '2026-10-25', // 1.4.1: year-end statement
-		'hra-rent-receipt'           => '2026-10-25', // 1.4.1: several months
+		'rent-receipt'               => '2026-12-25', // 1.5.0: sample receipt
+		'hotel-receipt'              => '2026-12-25',
+		'restaurant-receipt'         => '2026-12-25',
+		'cash-receipt'               => '2026-12-25',
+		'freelance-receipt'          => '2026-12-25',
+		'mechanic-receipt'           => '2026-12-25',
+		'cleaning-receipt'           => '2026-12-25',
+		'donation-receipt'           => '2026-12-25',
+		'taxi-receipt'               => '2026-12-25',
+		'childcare-receipt'          => '2026-12-25',
+		'hardware-store-receipt'     => '2026-12-25',
+		'salon-spa-receipt'          => '2026-12-25',
+		'construction-receipt'       => '2026-12-25',
+		'hra-rent-receipt'           => '2026-12-25',
+		'payment-receipt'            => '2026-12-25',
+		'deposit-receipt'            => '2026-12-25',
+		'refund-receipt'             => '2026-12-25',
+		'missing-receipt-form'       => '2026-12-25',
 
 		'rent-receipt-laws'          => '2026-11-22', // 1.4.5: Louisiana
 		'rent-receipt-laws/new-york' => '2026-11-22', // 1.4.5: lease copy

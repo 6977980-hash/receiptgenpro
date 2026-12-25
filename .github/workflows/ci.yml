@@ -51,6 +51,8 @@ jobs:
         run: php tests/php/v149-test.php
       - name: 1.4.10 sitemap dates follow the theme's texts
         run: php tests/php/v1410-test.php
+      - name: 1.5.0 sample receipts and the methodology page
+        run: php tests/php/v150-test.php
 
   js-tests:
     runs-on: ubuntu-latest

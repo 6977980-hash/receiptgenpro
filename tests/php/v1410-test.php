@@ -50,7 +50,7 @@ function wp_date( $format, $time ) {
 }
 
 $theme = dirname( __DIR__, 2 ) . '/wp-content/themes/receiptgenpro';
-foreach ( array( 'category-data', 'rent-laws', 'requirements', 'post-sources', 'schema', 'feature-pages', 'search-opportunities', 'content-dates' ) as $file ) {
+foreach ( array( 'category-data', 'sample-receipts', 'rent-laws', 'requirements', 'post-sources', 'schema', 'feature-pages', 'search-opportunities', 'content-dates' ) as $file ) {
 	require $theme . '/inc/' . $file . '.php';
 }
 
@@ -74,7 +74,7 @@ check( array( 'loc' => 'x', 'lastmod' => '2026-11-22T00:00:00+00:00' ) === entry
 check( '2026-11-22T00:00:00+00:00' === entry( 1, 'rent-receipt-laws/new-york', '2026-10-14 21:02:46' )['lastmod'], 'New York moves to its lease copy section' );
 check( '2026-12-25T00:00:00+00:00' === entry( 1, 'hotel-receipt', '2026-09-26 15:09:43' )['lastmod'], 'the hotel page moves' );
 check( '2026-10-14T21:02:41+00:00' === entry( 1, 'rent-receipt-laws/california', '2026-10-14 21:02:41' )['lastmod'], 'California, unchanged, stays' );
-check( '2026-09-26T15:09:47+00:00' === entry( 1, 'childcare-receipt', '2026-09-26 15:09:47' )['lastmod'], 'a page without a date stays' );
+check( '2026-09-26T15:09:47+00:00' === entry( 1, 'about-us', '2026-09-26 15:09:47' )['lastmod'], 'a page without a date stays' );
 check( '2027-01-05T10:00:00+00:00' === entry( 1, 'hotel-receipt', '2027-01-05 10:00:00' )['lastmod'], 'a later edit in WordPress wins' );
 check( '2026-12-25T00:00:00+00:00' === entry( 7, 'home', '2026-09-16 12:27:33' )['lastmod'], 'the front page uses the homepage date' );
 check( '2026-09-16T12:00:00+00:00' === entry( 8, 'virginia', '2026-09-16 12:00:00' )['lastmod'], 'only the full path matches' );
@@ -104,16 +104,18 @@ function page_texts( $theme ) {
 		'receipt-templates'        => array( template_text( "$theme/page-receipt-templates.php" ), rf_hub_faqs() ),
 		'verify-receipt'           => array( template_text( "$theme/page-verify-receipt.php" ), rf_verify_faqs() ),
 		'receipt-generator-widget' => array( template_text( "$theme/page-receipt-widget.php" ), rf_widget_faqs() ),
+		'methodology'              => template_text( "$theme/page-methodology.php" ),
 		'receipt-requirements'     => array( template_text( "$theme/page-receipt-requirements.php" ), rf_requirements_faqs(), rf_receipt_purposes() ),
 	);
-	$extras = rf_v144_category_extras();
+	$extras  = rf_v144_category_extras();
+	$samples = rf_sample_receipts();
 	foreach ( rf_receipt_categories() as $slug => $cat ) {
 		// Search titles, links to other pages and settings are not the page's text.
 		unset( $cat['seo_title'], $cat['meta_description'], $cat['related'], $cat['icon'], $cat['purpose'] );
 		foreach ( $cat['form']['extra'] ?? array() as $i => $field ) {
 			unset( $cat['form']['extra'][ $i ]['same_as'] );
 		}
-		$pages[ $slug ] = array( $cat, $extras[ $slug ] ?? null );
+		$pages[ $slug ] = array( $cat, $extras[ $slug ] ?? null, $samples[ $slug ][3] ?? null );
 	}
 	$list = array();
 	foreach ( rf_rent_law_entries() as $sub => $law ) {

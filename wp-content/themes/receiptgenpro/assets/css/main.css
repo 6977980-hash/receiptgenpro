@@ -756,3 +756,36 @@ p a:not(.rf-btn), li a:not(.rf-btn), .rf-field-hint a, .rf-sources-note a, .rf-l
 .rf-months .rf-btn { margin-top: .25rem; }
 .rf-months-progress { margin: .5rem 0 0; font-size: .88rem; color: var(--rf-ink-soft); }
 .rf-months-progress:empty { display: none; }
+
+/* ==========================================================================
+   v1.5.0 — verified audit of 25 Dec, batch G
+   ========================================================================== */
+/* Thermal Slip on a 58 mm roll: 253 px is the 48 mm a printer can print, at
+   the text size of the 80 mm slip (32 characters a line). Each item's name
+   has its own row above its quantity, price and total. All text is dark:
+   thermal printers have no grey, only dots. */
+.rf-paper-size[hidden] { display: none; }
+.rf-design-thermal.rf-slip-58 { max-width: 253px; padding: 1rem 4px; border: 0; }
+.rf-design-thermal.rf-slip-58 :is(p, .rf-receipt-totals, .rf-receipt-totals > div, .rf-receipt-notes, .rf-receipt-signature, .rf-receipt-qr, .rf-receipt-meta, td, th) { color: #0f172a; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table { --rf-thermal-fs: .8rem; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table .rf-slip-qty { width: calc(var(--rf-qty-ch, 4) * var(--rf-thermal-fs) * .6 + 1px); }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table tr:not(.rf-slip-name) > * { width: auto; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table th { padding: .3rem 0; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table td { padding: 0 0 .35rem; vertical-align: top; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table .rf-slip-name > * { width: auto; padding: .25rem 0 0; border-bottom: 0; text-align: left; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-table th + th, .rf-design-thermal.rf-slip-58 .rf-receipt-table td + td { padding-left: .4rem; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-totals { font-size: .8rem; }
+.rf-design-thermal.rf-slip-58 .rf-receipt-signature { text-align: center; }
+@media print {
+	/* 253 px at .715 is 48 mm, the same lines as the PDF. */
+	#rf-receipt-preview.rf-design-thermal.rf-slip-58 { width: 100%; zoom: .715; }
+	/* .rf-receipt-table and its rows never split an item from its name. */
+	.rf-slip-58 .rf-slip-name { break-after: avoid; }
+}
+
+/* A finished receipt marked SAMPLE on each template page. */
+.rf-category-content .rf-sample h2 { margin-top: 0; }
+.rf-sample figure { margin: 0 0 1.5rem; }
+.rf-sample img { width: 100%; max-width: 560px; border: 1px solid var(--rf-border); }
+.rf-sample img.rf-sample-slip { max-width: 300px; }
+.rf-sample figcaption { margin-top: .6rem; font-size: .92rem; color: var(--rf-ink-soft); }
