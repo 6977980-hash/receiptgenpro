@@ -18,7 +18,7 @@ get_header();
 
 $rf_groups = array(
 	'By type of business' => array( 'rent-receipt', 'hotel-receipt', 'restaurant-receipt', 'taxi-receipt', 'mechanic-receipt', 'cleaning-receipt', 'salon-spa-receipt', 'hardware-store-receipt', 'construction-receipt', 'childcare-receipt', 'freelance-receipt' ),
-	'By kind of payment'  => array( 'payment-receipt', 'cash-receipt', 'deposit-receipt', 'hra-rent-receipt', 'donation-receipt' ),
+	'By kind of payment'  => array( 'payment-receipt', 'cash-receipt', 'deposit-receipt', 'refund-receipt', 'hra-rent-receipt', 'donation-receipt' ),
 	'For expense reports' => array( 'missing-receipt-form' ),
 );
 ?>
