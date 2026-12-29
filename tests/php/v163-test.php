@@ -38,6 +38,11 @@ function wp_doing_cron() {
 function wp_slash( $s ) {
 	return $s;
 }
+function has_filter() {
+	return true;
+}
+function kses_remove_filters() {}
+function kses_init_filters() {}
 
 // A tiny WordPress: options, one post, cron and actions.
 $options = array();
@@ -78,7 +83,7 @@ function wp_schedule_single_event( $time, $hook ) {
 }
 
 $theme = dirname( __DIR__, 2 ) . '/wp-content/themes/receiptgenpro';
-foreach ( array( 'seo-meta', 'category-data', 'rent-laws', 'requirements', 'feature-pages', 'content-dates', 'new-year' ) as $file ) {
+foreach ( array( 'seo-meta', 'category-data', 'rent-laws', 'requirements', 'feature-pages', 'search-opportunities', 'content-dates', 'new-year' ) as $file ) {
 	require $theme . '/inc/' . $file . '.php';
 }
 
@@ -122,6 +127,20 @@ check( '2027-01-01' === rf_content_dates()['rent-receipt-laws/virginia'], 'after
 $html = shell_exec( 'php ' . escapeshellarg( __DIR__ . '/render-rent-law.php' ) . ' virginia' );
 check( false !== strpos( (string) $html, 'Putting Rent in Escrow in Virginia' ), 'the Virginia page still renders' );
 
+// ---- Theme texts with an example year ------------------------------------------
+
+function numbering_meta() {
+	return rf_v144_post_seo()['receipt-numbering-system-how-to-number-receipts'][1];
+}
+$GLOBALS['rf_test_now'] = $before;
+check( false !== strpos( numbering_meta(), '(2026-001)' ), 'before: numbering meta says 2026-001' );
+$GLOBALS['rf_test_now'] = $after;
+check( false !== strpos( numbering_meta(), '(2027-001)' ), 'after: numbering meta says 2027-001' );
+$embed = file_get_contents( $theme . '/template-parts/generator-embed.php' );
+check( false !== strpos( $embed, "'25 Jan 2027', '01/25/2027', '25/01/2027', '2027-01-25'" ), 'date format examples have a 2027 set' );
+$html = shell_exec( 'php ' . escapeshellarg( __DIR__ . '/render-generator.php' ) . ' 2>&1' );
+check( false !== strpos( (string) $html, '(month first)' ), 'the generator still renders the date formats' );
+
 // ---- The task: scheduling --------------------------------------------------------
 
 check( in_array( 'rf_new_year_2027_run', $actions['rf_new_year_2027'], true ), 'the cron event runs the task' );
@@ -136,21 +155,29 @@ check( array() === $updates && array() === $did && false === get_option( 'rf_new
 // ---- The task: after the switch ---------------------------------------------------
 
 $GLOBALS['rf_test_now'] = $after;
-$posts['how-to-make-a-receipt'] = (object) array( 'ID' => 42, 'post_title' => 'How to Make a Receipt: The Complete Guide (2026)' );
+$posts['how-to-make-a-receipt'] = (object) array( 'ID' => 42, 'post_title' => 'How to Make a Receipt: The Complete Guide (2026)', 'post_content' => '<td>2026-0147</td><td>14 October 2026</td>' );
+$posts['how-long-should-you-keep-business-receipts'] = (object) array( 'ID' => 43, 'post_title' => 'x', 'post_content' => 'files their 2025 return on 10 April 2026.' );
+$posts['donation-receipt'] = (object) array( 'ID' => 44, 'post_title' => 'x', 'post_content' => 'For the 2026 tax year, donors' );
+$posts['taxi-receipt'] = (object) array( 'ID' => 45, 'post_title' => 'x', 'post_content' => 'such as 2026-001, 2026-002 makes' );
 rf_new_year_2027_run();
-check( array( array( 'ID' => 42, 'post_title' => 'How to Make a Receipt: The Complete Guide (2027)' ) ) === $updates, 'after: the guide title gets 2027' );
+check( array( 'ID' => 42, 'post_title' => 'How to Make a Receipt: The Complete Guide (2027)' ) === $updates[0], 'after: the guide title gets 2027' );
+check( array( 'ID' => 42, 'post_content' => '<td>2027-0147</td><td>14 October 2027</td>' ) === $updates[1], 'after: the guide example gets 2027' );
+check( array( 'ID' => 45, 'post_content' => 'such as 2027-001, 2027-002 makes' ) === $updates[2], 'after: the taxi FAQ numbers get 2027' );
+check( 3 === count( $updates ), 'after: 2026 facts (worked example, tax year) are not touched' );
+$log = implode( "\n", get_option( 'rf_new_year_2027' )['log'] );
+check( false !== strpos( $log, '/rent-receipt/: not found' ), 'a missing page is logged' );
 check( array( 'litespeed_purge_all' ) === $did, 'after: the cache is purged once' );
 check( rf_new_year_2027_done(), 'after: the run is recorded' );
 rf_new_year_2027_run();
-check( 1 === count( $updates ) && 1 === count( $did ), 'it never runs twice' );
+check( 3 === count( $updates ) && 1 === count( $did ), 'it never runs twice' );
 
 // A title the owner edited is left alone; the cache is still purged.
 $options = array();
 $updates = array();
 $did     = array();
-$posts['how-to-make-a-receipt']->post_title = 'How to Make a Receipt (Owner edit)';
+$posts = array( 'how-to-make-a-receipt' => (object) array( 'ID' => 42, 'post_title' => 'How to Make a Receipt (Owner edit)', 'post_content' => 'Owner text' ) );
 rf_new_year_2027_run();
-check( array() === $updates && array( 'litespeed_purge_all' ) === $did, 'an edited title is left alone' );
+check( array() === $updates && array( 'litespeed_purge_all' ) === $did, 'an edited title and text are left alone' );
 check( false !== strpos( implode( ' ', get_option( 'rf_new_year_2027' )['log'] ), 'left alone' ), 'and the log says so' );
 
 // A late WP-Cron: the first request after the switch schedules it now.
