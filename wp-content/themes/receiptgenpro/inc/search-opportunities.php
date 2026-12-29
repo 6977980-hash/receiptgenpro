@@ -42,7 +42,7 @@ function rf_v144_post_seo() {
 		),
 		'receipt-numbering-system-how-to-number-receipts'     => array(
 			'How to Number Receipts: 3 Simple Systems (With Examples)',
-			'Number receipts the easy way: straight sequential, year-prefixed (2026-001) or by category. Rules for gaps and voids, and how to start from scratch.',
+			'Number receipts the easy way: straight sequential, year-prefixed (' . ( rf_is_2027() ? '2027' : '2026' ) . '-001) or by category. Rules for gaps and voids, and how to start from scratch.',
 		),
 		'what-must-be-on-a-receipt-legal-requirements-by-country' => array(
 			'What Must Be on a Receipt? US, UK, Canada, Australia, India',

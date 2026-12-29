@@ -223,10 +223,14 @@ $payment_methods = array( 'Cash', 'Card', 'Bank Transfer', 'Online Payment', 'Ch
 					<label for="rf-date-format">Date format</label>
 					<select id="rf-date-format">
 						<option value="">Automatic (follows the currency)</option>
-						<option value="long">25 Oct 2026</option>
-						<option value="mdy">10/25/2026 (month first)</option>
-						<option value="dmy">25/10/2026 (day first)</option>
-						<option value="iso">2026-10-25</option>
+						<?php
+						// 1.6.3: the examples move to a day in 2027 on 1 January 2027.
+						$rf_ex = function_exists( 'rf_is_2027' ) && rf_is_2027() ? array( '25 Jan 2027', '01/25/2027', '25/01/2027', '2027-01-25' ) : array( '25 Oct 2026', '10/25/2026', '25/10/2026', '2026-10-25' );
+						?>
+						<option value="long"><?php echo esc_html( $rf_ex[0] ); ?></option>
+						<option value="mdy"><?php echo esc_html( $rf_ex[1] ); ?> (month first)</option>
+						<option value="dmy"><?php echo esc_html( $rf_ex[2] ); ?> (day first)</option>
+						<option value="iso"><?php echo esc_html( $rf_ex[3] ); ?></option>
 					</select>
 				</div>
 				<?php // GST bill mode only (INR with tax, or a GSTIN); the script shows it. ?>
