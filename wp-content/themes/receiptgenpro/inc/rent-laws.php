@@ -32,6 +32,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Theme 1.6.3: true from 1 January 2027, 00:00 in Virginia (05:00 UTC),
+ * when the new rent escrow rule of Va. Code § 55.1-1244 starts. Texts that
+ * would be untrue before that day switch here; inc/new-year.php purges the
+ * page cache at that moment. Tests set $GLOBALS['rf_test_now'] to fix
+ * the clock.
+ */
+define( 'RF_2027_SWITCH', 1798779600 );
+
+function rf_is_2027( $now = null ) {
+	if ( null === $now ) {
+		$now = isset( $GLOBALS['rf_test_now'] ) ? $GLOBALS['rf_test_now'] : time();
+	}
+	return $now >= RF_2027_SWITCH;
+}
+
 function rf_rent_receipt_laws() {
 	return array(
 		'california' => array(
@@ -333,7 +349,9 @@ function rf_rent_receipt_laws() {
 					'paras'    => array(
 						'Virginia lets a tenant pay rent into court instead of to the landlord when the landlord does not fix a serious problem. It is called a tenant\'s assertion and rent escrow (Va. Code § 55.1-1244). It covers a material breach of the lease or the law, or a condition that is a fire hazard or a serious threat to health or safety, such as no heat or running water, no light, electricity or proper sewage disposal, rodents, or lead paint the landlord knows about.',
 						'First the tenant gives the landlord written notice of the problem, or the landlord gets a violation or condemnation notice from a state or local agency. If the landlord does not fix it within a reasonable time, the tenant files the assertion in the general district court where the home is. More than 30 days after the landlord got the notice is presumed unreasonable.',
-						'Until 1 January 2027, the tenant must also have paid the rent due into court within five days of its due date. From 1 January 2027, the tenant pays each rent that falls due during the case into the court escrow account within five days of the due date, and does not have to pay any old rent, late fees or other charges first in order to file.',
+						rf_is_2027()
+							? 'Since 1 January 2027, the tenant pays each rent that falls due during the case into the court escrow account within five days of the due date, and does not have to pay any old rent, late fees or other charges first in order to file. Before 2027, the tenant also had to have paid the rent due into court within five days of its due date.'
+							: 'Until 1 January 2027, the tenant must also have paid the rent due into court within five days of its due date. From 1 January 2027, the tenant pays each rent that falls due during the case into the court escrow account within five days of the due date, and does not have to pay any old rent, late fees or other charges first in order to file.',
 						'The court can order the escrow money paid to the landlord, to the tenant or to a contractor for the repairs, reduce the rent, keep the escrow going until the problem is fixed, or end the lease. If the problem is not fixed within six months and the landlord has not made reasonable attempts to fix it, the court awards the money in escrow to the tenant. The first hearing is held within 15 days of the landlord being served, or sooner in an emergency such as no heat in winter.',
 						'Keep the court\'s receipt for each payment into escrow: it is the proof that the rent was paid on time.',
 					),
@@ -342,7 +360,7 @@ function rf_rent_receipt_laws() {
 				),
 			),
 			'faqs'       => array(
-				array( 'Can I put rent in escrow in Virginia?', 'Yes, if the landlord has not fixed a serious problem within a reasonable time after written notice. Under Va. Code § 55.1-1244 you file a tenant\'s assertion in the general district court and pay the rent into the court escrow account within five days of each due date. From 1 January 2027 you no longer have to pay any past-due rent or fees before filing.' ),
+				array( 'Can I put rent in escrow in Virginia?', 'Yes, if the landlord has not fixed a serious problem within a reasonable time after written notice. Under Va. Code § 55.1-1244 you file a tenant\'s assertion in the general district court and pay the rent into the court escrow account within five days of each due date. ' . ( rf_is_2027() ? 'Since 1 January 2027 you no longer have to pay any past-due rent or fees before filing.' : 'From 1 January 2027 you no longer have to pay any past-due rent or fees before filing.' ) ),
 			),
 			'checked'    => 'November 2026',
 		),

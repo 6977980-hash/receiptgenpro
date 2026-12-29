@@ -13,6 +13,8 @@
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'RF_BRAND_NAME', 'ReceiptGenPro' );
 date_default_timezone_set( 'UTC' );
+// Texts that switch on 1 Jan 2027 (rf_is_2027) are hashed as before it.
+$GLOBALS['rf_test_now'] = 1766620800;
 
 $filters = array();
 function add_action() {}

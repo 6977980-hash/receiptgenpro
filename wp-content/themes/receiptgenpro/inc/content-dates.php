@@ -54,7 +54,7 @@ function rf_content_dates() {
 
 		'rent-receipt-laws'          => '2026-11-22', // 1.4.5: Louisiana
 		'rent-receipt-laws/new-york' => '2026-11-22', // 1.4.5: lease copy
-		'rent-receipt-laws/virginia' => '2026-11-22', // 1.4.5: rent escrow
+		'rent-receipt-laws/virginia' => rf_is_2027() ? '2027-01-01' : '2026-11-22', // 1.6.3: escrow text switches on 1 Jan 2027
 
 		'vat-receipts-in-the-uk'     => '2026-11-01', // 1.4.4: direct answer
 		'what-is-a-vat-receipt'      => '2026-11-01', // 1.4.4: FAQs
