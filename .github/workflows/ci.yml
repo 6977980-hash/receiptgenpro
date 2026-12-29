@@ -55,6 +55,8 @@ jobs:
         run: php tests/php/v150-test.php
       - name: 1.6.0 receipt register in the privacy and cookie policies
         run: php tests/php/v160-test.php
+      - name: 1.6.3 the switch to 2027 on 1 January
+        run: php tests/php/v163-test.php
 
   js-tests:
     runs-on: ubuntu-latest

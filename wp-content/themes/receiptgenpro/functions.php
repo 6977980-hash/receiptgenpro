@@ -31,7 +31,7 @@ define( 'RF_SOCIAL_LINKEDIN', '' ); // e.g. 'https://linkedin.com/company/receip
 define( 'RF_FOUNDER_NAME', 'Ali Ahmad' );
 define( 'RF_FOUNDER_TITLE', 'Web developer' );
 define( 'RF_FOUNDER_LINKEDIN', 'https://www.linkedin.com/in/ali-ahmad-chaudhry-12777486/' );
-define( 'RF_THEME_VERSION', '1.6.2' );
+define( 'RF_THEME_VERSION', '1.6.3' );
 
 /* ==========================================================================
    2. THEME SETUP
@@ -180,6 +180,7 @@ require get_template_directory() . '/inc/post-sources.php';
 require get_template_directory() . '/inc/content-patches.php';
 require get_template_directory() . '/inc/search-opportunities.php';
 require get_template_directory() . '/inc/setup-tasks.php';
+require get_template_directory() . '/inc/new-year.php'; // v1.6.3: the switch to 2027 on 1 January.
 if ( is_admin() ) {
 	require get_template_directory() . '/inc/admin-fixes.php';
 }

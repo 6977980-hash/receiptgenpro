@@ -1,5 +1,14 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.6.3 — 29 Dec 2026 (new year wording)
+- Checked the theme and all 83 live pages for "2025", "2026", "this year", "last year", "next year" and "current year". Most years are real dates (laws in force, policy dates, review dates, the 2026 tax year's donation limits) or examples, and stay.
+- **Switches by itself on 1 January 2027, 00:00 in Virginia (05:00 UTC)** (`RF_2027_SWITCH`, `rf_is_2027()` in `inc/rent-laws.php`, task in `inc/new-year.php`):
+  - Virginia rent escrow: "Until / From 1 January 2027" becomes "Since 1 January 2027" (with the old rule as history), in the section and the FAQ; its sitemap date moves to 1 Jan 2027.
+  - `/how-to-make-a-receipt/`: title "The Complete Guide (2026)" becomes "(2027)", only if it is still exactly the old title. Search Console (90 days to 27 Dec 2026) had no query with "2026". The SEO title has no year.
+  - The LiteSpeed cache is purged once, so cached pages show the new text and the footer's new copyright year (already `gmdate( 'Y' )`).
+  - A WP-Cron event at the switch time; the first uncached request or admin page after it starts the task if cron is late. Runs once (option `rf_new_year_2027`).
+- Tests: `tests/php/v163-test.php`. `tests/php/v1410-test.php` hashes the texts as before the switch.
+
 ## 1.6.2 — 26 Dec 2026 (three small receipt fixes)
 - HRA, "Receipts for several months": after a single receipt was downloaded, the monthly PDF starts at the next number instead of using that receipt's number again.
 - PDF: a business address of several lines is copied and searched as separate lines ("12 Mall Road", "Leeds"), no longer "12 Mall RoadLeeds". The visible receipt is unchanged.
