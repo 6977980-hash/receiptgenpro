@@ -33,7 +33,7 @@ function rf_content_dates() {
 		'receipt-generator-widget'   => '2026-12-25', // 1.4.6: credit link
 		'methodology'                => '2026-12-25', // 1.5.0: new
 
-		'rent-receipt'               => '2026-12-25', // 1.5.0: sample receipt
+		'rent-receipt'               => '2027-01-01', // 1.6.5: January sample receipt
 		'hotel-receipt'              => '2026-12-25',
 		'restaurant-receipt'         => '2026-12-25',
 		'cash-receipt'               => '2026-12-25',

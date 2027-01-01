@@ -8,26 +8,27 @@
 // like a real business's receipt.
 'use strict';
 
-const common = { 'rf-receipt-number': 'SAMPLE-1001', 'rf-receipt-date': '2026-12-01' };
+const common = { 'rf-receipt-number': 'SAMPLE-1001', 'rf-receipt-date': '2027-01-29' };
 const sample = ( design, fields, items ) => ( { design, fields: Object.assign( {}, common, fields ), items } );
 
 module.exports = {
 	'rent-receipt': sample( 'classic', {
+		'rf-receipt-date': '2027-01-01',
 		'rf-business-name': 'Example Property Management',
 		'rf-client-name': 'Alex Sample',
 		'rf-x-property': '1 Example Street, Apt 2',
-		'rf-x-period_from': '2026-12-01',
-		'rf-x-period_to': '2026-12-31',
+		'rf-x-period_from': '2027-01-01',
+		'rf-x-period_to': '2027-01-31',
 		'rf-x-received_by': 'Jo Sample, Property Manager',
 		'rf-amount-paid': '1000'
-	}, [ [ 'Rent for December 2026', 1, 1200 ] ] ),
+	}, [ [ 'Rent for January 2027', 1, 1200 ] ] ),
 
 	'hotel-receipt': sample( 'modern', {
 		'rf-business-name': 'Example Seaside Hotel',
 		'rf-client-name': 'Alex Sample',
 		'rf-x-room': '204, Double',
-		'rf-x-checkin': '2026-11-28',
-		'rf-x-checkout': '2026-12-01',
+		'rf-x-checkin': '2027-01-26',
+		'rf-x-checkout': '2027-01-29',
 		'rf-x-hotel_address': '10 Example Road',
 		'rf-tax-rate': '10',
 		'rf-amount-paid': '363'
@@ -70,7 +71,7 @@ module.exports = {
 		'rf-business-name': 'Example Cleaning Co.',
 		'rf-client-name': 'Alex Sample',
 		'rf-x-service_address': '8 Example Road',
-		'rf-x-service_date': '2026-12-01',
+		'rf-x-service_date': '2027-01-29',
 		'rf-x-frequency': 'Biweekly',
 		'rf-discount': '10'
 	}, [ [ 'Deep clean, 3-bedroom house (hours)', 4, 35 ], [ 'Carpet shampoo', 1, 60 ] ] ),
@@ -88,7 +89,7 @@ module.exports = {
 		'rf-x-vehicle_no': 'SAMPLE-12',
 		'rf-x-pickup': 'Airport, Terminal 1',
 		'rf-x-dropoff': '45 Example Road',
-		'rf-x-trip_time': '2026-12-01T18:40',
+		'rf-x-trip_time': '2027-01-29T18:40',
 		'rf-x-distance': '18 km',
 		'rf-tip': '6'
 	}, [ [ 'Fare: airport to city', 1, 32.5 ], [ 'Airport surcharge', 1, 4 ] ] ),
@@ -99,8 +100,8 @@ module.exports = {
 		'rf-x-provider_tax_id': '00-0000000',
 		'rf-x-provider_address': '10 Example Lane',
 		'rf-x-child': 'Child Sample',
-		'rf-x-care_from': '2026-11-23',
-		'rf-x-care_to': '2026-11-27'
+		'rf-x-care_from': '2027-01-25',
+		'rf-x-care_to': '2027-01-29'
 	}, [ [ 'Full-day care (days)', 5, 48 ], [ 'Meals (days)', 5, 6 ] ] ),
 
 	'hardware-store-receipt': sample( 'thermal', {
@@ -128,13 +129,14 @@ module.exports = {
 	}, [ [ 'Materials: cement and steel', 1, 4200 ], [ 'Labor: foundation work', 1, 3300 ] ] ),
 
 	'hra-rent-receipt': sample( 'classic', {
+		'rf-receipt-date': '2027-01-01',
 		'rf-business-name': 'Landlord Sample',
 		'rf-client-name': 'Tenant Sample',
 		'rf-x-property': 'Flat 1, Example Towers, Pune',
-		'rf-x-rent_month': '2026-12',
+		'rf-x-rent_month': '2027-01',
 		'rf-x-landlord_pan': 'AAAAA0000A',
 		'rf-x-landlord_address': '1 Example Road, Pune'
-	}, [ [ 'House rent for December 2026', 1, 18000 ] ] ),
+	}, [ [ 'House rent for January 2027', 1, 18000 ] ] ),
 
 	'payment-receipt': sample( 'stripe', {
 		'rf-business-name': 'Example Services',
@@ -157,7 +159,7 @@ module.exports = {
 		'rf-business-name': 'Example Electronics',
 		'rf-client-name': 'Alex Sample',
 		'rf-x-original_ref': 'SAMPLE-0987',
-		'rf-x-original_date': '2026-11-20',
+		'rf-x-original_date': '2027-01-18',
 		'rf-x-reason': 'Returned goods',
 		'rf-x-refund_method': 'Original payment card',
 		'rf-tax-rate': '8'
@@ -168,7 +170,7 @@ module.exports = {
 		'rf-client-name': 'Example Company',
 		'rf-x-department': 'Sales',
 		'rf-x-vendor': 'Example City Cabs',
-		'rf-x-expense_date': '2026-11-24',
+		'rf-x-expense_date': '2027-01-22',
 		'rf-x-purpose': 'Client meeting',
 		'rf-x-reason': 'Receipt lost'
 	}, [ [ 'Taxi, airport to client office', 1, 42 ] ] )
