@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function rf_sample_receipts() {
 	return array(
-		'rent-receipt'           => array( 'Rent Receipt', 900, 918, 'December rent of $1,200.00 with $1,000.00 paid, so the receipt prints a balance due of $200.00 and the amount received in words.' ),
+		'rent-receipt'           => array( 'Rent Receipt', 900, 918, 'January rent of $1,200.00 with $1,000.00 paid, so the receipt prints a balance due of $200.00 and the amount received in words.' ),
 		'hotel-receipt'          => array( 'Hotel Receipt', 900, 849, 'Three nights at $100.00 plus breakfast, 10% tax added to the $330.00 subtotal, and $363.00 paid in full.' ),
 		'restaurant-receipt'     => array( 'Restaurant Receipt', 570, 1160, 'Two dishes for table 7 on the Thermal Slip design. The 8% tax is worked out on the food only; the $5.00 tip is added after it, for a total of $34.70.' ),
 		'cash-receipt'           => array( 'Cash Receipt', 900, 860, 'A $150.00 advance in cash on a $250.00 order, with the amount in words, the $100.00 still due and a line for the signature.' ),

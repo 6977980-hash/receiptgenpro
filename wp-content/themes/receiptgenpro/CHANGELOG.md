@@ -1,5 +1,8 @@
 # ReceiptGenPro theme — Changelog
 
+## 1.6.5 — 1 Jan 2027 (sample receipts in 2027)
+- The 18 SAMPLE pictures on the template pages are redrawn with January 2027 dates instead of November and December 2026; names, amounts, designs and sizes are unchanged. The rent sample's caption says January, and only that page's content date moves.
+
 ## 1.6.4 — 29 Dec 2026 (example years too)
 - On the same 1 January 2027 switch:
   - Example years move to 2027 (owner's call, 29 Dec: the new year everywhere the text is not a 2026 fact, whatever people search): example dates and year-prefixed receipt numbers in 8 guides and 4 page FAQs (`rf_new_year_2027_examples()`, exact text only), the numbering guide's meta description, and the generator's date format examples (25 Jan 2027).
